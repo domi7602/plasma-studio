@@ -1,7 +1,7 @@
 {
-  "name": "cinnamon-studio",
+  "name": "plasma-studio",
   "version": "1.0.0",
-  "description": "Modernes Glass/Dark Customization Studio für Linux Mint Cinnamon",
+  "description": "Modernes Glass/Dark Customization Studio für KDE Plasma",
   "main": "src/main/index.js",
   "scripts": {
     "start": "./run.sh",
@@ -10,8 +10,9 @@
     "test": "node --test tests/*.test.js"
   },
   "keywords": [
-    "cinnamon",
-    "linux-mint",
+    "kde",
+    "kde-plasma",
+    "plasma",
     "theme",
     "customizer",
     "electron"

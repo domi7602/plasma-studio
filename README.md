@@ -1,55 +1,55 @@
-# Cinnamon Studio
+# Plasma Studio
 
-Eine Rust-Anwendung für **Linux Mint Cinnamon** mit interaktiver Live-Desktop-Vorschau, eigenem Cinnamon-CSS-Generator, Wallpaper-Galerie und 1-Klick-Snapshots. Das Fenster nutzt GTK 4 und die vorhandene HTML/CSS/JavaScript-Oberfläche läuft im systemeigenen WebKitGTK.
+Eine Rust-Anwendung für **KDE Plasma 6** mit interaktiver Live-Desktop-Vorschau, eigenem Farbplan-Studio, Wallpaper-Galerie und 1-Klick-Snapshots. Das Fenster nutzt GTK 4, die HTML/CSS/JavaScript-Oberfläche läuft im systemeigenen WebKitGTK.
 
 ## Funktionen
 
-- **Interaktive Live-Desktop-Vorschau:** Zeigt dein aktuelles Wallpaper, Panel-Position & -Höhe, Floating-Dock, Transparenz, aktive Fenster-Indikatoren, Startmenü-Popup, Fenster-Buttons und Desktop-Symbole live an.
-- **Live Theme-Studio (CSS-Generator):** Erstellt vollständige Cinnamon-Shell-Themes unter `~/.themes/<Name>/cinnamon/cinnamon.css` inkl. Symlinks für Mint-Y-Assets, Akzentfarben-Austausch, Floating-Dock-Modus, Glas-Konturen, Indikator-Stilen (`Unterstrich`, `Glass Pill`, `Neon Glow`), 6 Vorlagen und eigenem Zusatz-CSS – direkt live anwendbar ohne Cinnamon-Neustart.
-- **Themes, Icons & Schriften:** Durchsuchbare Übersicht aller installierten Cinnamon-Shell-, GTK-, Icon- und Cursor-Themes, Cursor-Größe, Farbschema (`prefer-dark` / `prefer-light`) sowie UI-, Titelleisten- und Desktop-Schriften inkl. Textskalierung.
-- **Panel & Fenster:** Panel-Position (`unten`/`oben`/`links`/`rechts`), Höhe, Auto-Hide (`false`/`intel`/`true`), Delays, Bearbeitungsmodus, Fenster-Buttons (Windows / macOS / Minimal), Titelleisten-Aktionen, Fokus-Modus, Arbeitsflächen und Muffin-Tweaks (Edge-Tiling, Zentrieren, Vollbild-Unredirect).
-- **Effekte, Hot Corners & Desktop:** Animations-Toggles & Tempo, Alt+Tab-Stil, interaktive 4-Ecken Hot-Corner-Konfiguration, Nemo-Desktopsymbole und Systemuhr.
-- **Wallpaper-Galerie:** Durchsucht `/usr/share/backgrounds`, `~/Pictures` und eigene Ordner mit Filter, Suchfeld, Darstellungsmodus, gecachten Vorschaubildern für schnelle Seitenwechsel und 1-Klick-Übernahme.
-- **Profile, Snapshots & Auto-Backup:** Sichert beim ersten Start automatisch deinen Ursprungszustand (`~/.config/cinnamon-studio/initial-backup.json`) und bietet 1-Klick-Stile, eigene Snapshots sowie JSON-Import/Export.
+- **Interaktive Live-Desktop-Vorschau:** Zeigt dein aktuelles Wallpaper, Panel-Position & -Höhe, aktive Fenster, Startmenü-Popup und Fensterknöpfe live an.
+- **Farbplan-Studio:** Erzeugt aus einer Akzentfarbe einen vollständigen Plasma-Farbplan (`.colors`) auf Basis von Breeze Dark oder Breeze Light unter `~/.local/share/color-schemes/<Name>.colors` – inklusive Vorlagen, gespeicherter Entwürfe und direkter Live-Anwendung über `plasma-apply-colorscheme`.
+- **Erscheinungsbild:** Durchsuchbare Übersicht aller installierten Global Themes, Plasma-Stile, Farbpläne, Fensterdekorationen, Icon- und Cursor-Themes sowie UI-, Titelleisten- und Desktop-Schriften.
+- **Panel & Fenster:** Panel-Position (`unten`/`oben`/`links`/`rechts`), Höhe, Auto-Hide/Dock, Ausrichtung, Fensterknopf-Belegung (links/rechts), Fokus-Modus und Anzahl der Arbeitsflächen.
+- **Effekte:** KWin-Compositing, Blur, Wobbly Windows, Magic Lamp, Dim Inactive, Sliding Popups und Alt-Tab-Optik.
+- **Wallpaper-Galerie:** Durchsucht `/usr/share/wallpapers`, `/usr/share/backgrounds`, `~/Pictures` und eigene Ordner mit Filter, Suchfeld, gecachten Vorschaubildern und 1-Klick-Übernahme.
+- **Profile, Snapshots & Auto-Backup:** Sichert beim ersten Start automatisch deinen Ursprungszustand (`~/.config/plasma-studio/initial-backup.json`) und bietet 1-Klick-Stile, eigene Snapshots sowie JSON-Import/Export.
 
-## Für wen ist Cinnamon Studio gedacht?
+## Für wen ist Plasma Studio gedacht?
 
-Für Nutzer von Linux Mint mit Cinnamon, die ihren Desktop anpassen möchten, ohne jede Einstellung einzeln in den Systemeinstellungen oder in CSS-Dateien ändern zu müssen. Die Vorschau hilft bei der Gestaltung; die Übernahme verändert reale Cinnamon-Einstellungen des aktuellen Benutzers. Für andere Desktop-Umgebungen ist die Anwendung nicht ausgelegt.
+Für Nutzer von KDE Plasma 6 auf Arch-basierten Systemen (z. B. CachyOS, Arch Linux, EndeavourOS), die ihren Desktop anpassen möchten, ohne jede Einstellung einzeln in den Systemeinstellungen zu suchen. Die App liest und schreibt echte KDE-Konfigurationsdateien (`kdeglobals`, `kwinrc`, `kcminputrc`, `plasmarc`) und steuert das Panel über Plasma-Scripting.
 
 ## Starten
 
-`./run.sh` startet die Rust-Version. Der Desktop-Starter verwendet denselben Einstiegspunkt. Vorhandene Studio-Themes, Wallpaper-Ordner, Snapshots und das Ursprungs-Backup werden weiterverwendet.
+`./run.sh` startet die Rust-Version. Der Desktop-Starter verwendet denselben Einstiegspunkt. Vorhandene Farbpläne, Wallpaper-Ordner, Snapshots und das Ursprungs-Backup werden weiterverwendet.
 
 Für den ersten Build werden Rust ≥ 1.92 und die GTK-/WebKitGTK-Entwicklungspakete benötigt:
 
 ```bash
 git clone https://github.com/domi7602/cinnamon-studio.git
 cd cinnamon-studio
-sudo apt install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+sudo pacman -S --needed base-devel pkg-config rust gtk4 webkitgtk-6.0
 ./run.sh
 ```
 
-Nach Änderungen am Code: `./run.sh --build`. Tests: `cargo test --locked`. Die bisherige Electron-Version lässt sich bei Bedarf mit `npm run start:electron` starten.
-
+Nach Änderungen am Code: `./run.sh --build`. Tests: `cargo test --locked`. Die Electron-Version lässt sich mit `npm ci && npm run start:electron` starten.
 
 ## Projektstruktur und Wartung
 
 | Pfad | Aufgabe |
 | --- | --- |
-| [src/native/](src/native/) | Rust-Anwendung und native Desktop-Integration |
+| [src/native/](src/native/) | Rust-Anwendung und KDE-Integration |
 | [src/renderer/](src/renderer/) | HTML-, CSS- und JavaScript-Oberfläche |
-| [src/main/](src/main/) und [src/preload/](src/preload/) | Vorhandene Electron-Implementierung |
+| [src/main/](src/main/) und [src/preload/](src/preload/) | Electron-Implementierung |
 | [src/shared/](src/shared/) | Gemeinsame Komponenten |
 | [tests/](tests/) | JavaScript-Tests |
 
-Für die ältere Electron-Variante zuerst `npm ci` ausführen; `npm test` startet die JavaScript-Tests. Der native Start benötigt GTK 4.10 oder neuer und WebKitGTK 6.0; die verfügbare Paketversion hängt von der Linux-Mint-Version ab.
+Für die Electron-Variante zuerst `npm ci` ausführen; `npm test` startet die JavaScript-Tests. Der native Start benötigt GTK 4.10 oder neuer und WebKitGTK 6.0.
 
 ## Wiederherstellung und Fehlerbehebung
 
 - Vor umfangreichen Theme- oder Panel-Änderungen einen Snapshot erstellen und das initiale Backup aufbewahren.
 - Wenn Änderungen am Quellcode nicht sichtbar sind, mit `./run.sh --build` neu bauen.
 - Bei Build-Fehlern Rust-Version, GTK-Version und WebKitGTK-Entwicklungspakete prüfen.
-- Die Vorschau ist kein Ersatz für einen Test auf dem tatsächlichen Cinnamon-Desktop.
+- Manche Änderungen (z. B. Cursor-Themes) werden erst nach einem neuen Login in allen Anwendungen sichtbar.
+- Die Vorschau ist kein Ersatz für einen Test auf dem tatsächlichen Plasma-Desktop.
 
 ## Lizenz
 

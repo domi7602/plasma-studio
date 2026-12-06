@@ -1,538 +1,267 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { reloadCinnamonTheme } = require('./cinnamon');
+const { reloadTheme } = require('./cinnamon');
 
 const HOME = os.homedir();
-const USER_THEMES_DIR = path.join(HOME, '.themes');
+// Farbpläne liegen dort, wo Plasma sie einliest.
+const USER_THEMES_DIR = path.join(HOME, '.local/share/color-schemes');
+const CONFIG_DIR = path.join(HOME, '.config/plasma-studio');
+const STUDIO_META_DIR = path.join(CONFIG_DIR, 'studio');
+
+const STUDIO_MARKER = 'X-Plasma-Studio=true';
+const BASE_ACCENT = [61, 174, 233];
 
 const DEFAULT_STUDIO_CONFIG = {
-  themeName: 'Cinnamon-Studio-Custom',
+  themeName: 'Plasma-Studio-Custom',
   baseVariant: 'dark', // 'dark' | 'light'
-  accentColor: '#e82127',
-  panelBg: '#16161d',
-  panelOpacity: 0.84,
-  panelText: '#f3f4f8',
-  panelFloating: false,
-  panelFullLength: false,
-  panelMargin: 6,
-  panelRadius: 12,
-  panelBorder: true,
-  panelBorderColor: '#ffffff',
-  panelBorderOpacity: 0.12,
-  panelShadow: true,
-  menuBg: '#181820',
-  menuOpacity: 0.94,
-  menuRadius: 12,
-  activeIndicator: 'pill', // 'underline' | 'pill' | 'glow'
-  notificationRadius: 12,
-  customCss: '',
+  accentColor: '#3daee9',
 };
 
-const STUDIO_TEMPLATES = [
-  {
-    id: 'mint-glass-red',
-    label: 'Mint Glass Red',
-    description: 'Edles dunkles Glas-Panel mit Mint-Rotem Akzent & sanfter Kontur',
-    config: {
-      ...DEFAULT_STUDIO_CONFIG,
-      themeName: 'Cinnamon-Studio-MintGlass',
-      accentColor: '#e82127',
-      panelBg: '#14141a',
-      panelOpacity: 0.82,
-      panelFloating: false,
-      panelRadius: 10,
-      menuBg: '#191922',
-      menuOpacity: 0.94,
-      menuRadius: 12,
-      activeIndicator: 'underline',
-    },
-  },
-  {
-    id: 'obsidian-floating-dock',
-    label: 'Obsidian Floating Dock',
-    description: 'Schwebendes Glas-Panel über die gesamte Bildschirmkante',
-    config: {
-      ...DEFAULT_STUDIO_CONFIG,
-      themeName: 'Cinnamon-Studio-ObsidianDock',
-      accentColor: '#ff4d6d',
-      panelBg: '#101218',
-      panelOpacity: 0.78,
-      panelFloating: true,
-      panelFullLength: true,
-      panelMargin: 8,
-      panelRadius: 16,
-      panelBorder: true,
-      panelBorderColor: '#ffffff',
-      panelBorderOpacity: 0.14,
-      menuBg: '#14161f',
-      menuOpacity: 0.92,
-      menuRadius: 16,
-      activeIndicator: 'pill',
-    },
-  },
-  {
-    id: 'nordic-frost',
-    label: 'Nordic Frost',
-    description: 'Kühle Polar-Blautöne mit dezentem Eisblau-Akzent',
-    config: {
-      ...DEFAULT_STUDIO_CONFIG,
-      themeName: 'Cinnamon-Studio-Nordic',
-      accentColor: '#88c0d0',
-      panelBg: '#242933',
-      panelOpacity: 0.88,
-      panelFloating: true,
-      panelMargin: 6,
-      panelRadius: 12,
-      panelBorder: true,
-      panelBorderColor: '#88c0d0',
-      panelBorderOpacity: 0.22,
-      menuBg: '#2e3440',
-      menuOpacity: 0.95,
-      menuRadius: 12,
-      activeIndicator: 'pill',
-    },
-  },
-  {
-    id: 'cyber-neon-cyan',
-    label: 'Cyber Neon Cyan',
-    description: 'Tiefschwarzes HUD mit leuchtendem Cyan-Glow für aktive Apps',
-    config: {
-      ...DEFAULT_STUDIO_CONFIG,
-      themeName: 'Cinnamon-Studio-CyberCyan',
-      accentColor: '#00e5ff',
-      panelBg: '#0b0e17',
-      panelOpacity: 0.86,
-      panelFloating: true,
-      panelMargin: 7,
-      panelRadius: 14,
-      panelBorder: true,
-      panelBorderColor: '#00e5ff',
-      panelBorderOpacity: 0.32,
-      menuBg: '#0e1320',
-      menuOpacity: 0.94,
-      menuRadius: 14,
-      activeIndicator: 'glow',
-    },
-  },
-  {
-    id: 'emerald-matte',
-    label: 'Emerald Mint Pro',
-    description: 'Klassisches Linux-Mint-Grün neu gedacht mit mattem Anthrazit',
-    config: {
-      ...DEFAULT_STUDIO_CONFIG,
-      themeName: 'Cinnamon-Studio-Emerald',
-      accentColor: '#35c470',
-      panelBg: '#181c1a',
-      panelOpacity: 0.92,
-      panelFloating: false,
-      panelRadius: 8,
-      panelBorder: true,
-      panelBorderColor: '#35c470',
-      panelBorderOpacity: 0.18,
-      menuBg: '#1d2220',
-      menuOpacity: 0.96,
-      menuRadius: 10,
-      activeIndicator: 'underline',
-    },
-  },
-  {
-    id: 'sunset-amber',
-    label: 'Sunset Amber',
-    description: 'Warmes Dunkelgrau mit goldenem Bernstein-Akzent für Abend-Sessions',
-    config: {
-      ...DEFAULT_STUDIO_CONFIG,
-      themeName: 'Cinnamon-Studio-Amber',
-      accentColor: '#f59e0b',
-      panelBg: '#1b1714',
-      panelOpacity: 0.86,
-      panelFloating: true,
-      panelMargin: 6,
-      panelRadius: 14,
-      panelBorder: true,
-      panelBorderColor: '#f59e0b',
-      panelBorderOpacity: 0.24,
-      menuBg: '#221d19',
-      menuOpacity: 0.95,
-      menuRadius: 14,
-      activeIndicator: 'pill',
-    },
-  },
-];
+function loadTemplates() {
+  try {
+    return JSON.parse(
+      fs.readFileSync(path.join(__dirname, '..', 'native', 'studio-templates.json'), 'utf8')
+    );
+  } catch {
+    return [];
+  }
+}
+
+const STUDIO_TEMPLATES = loadTemplates();
 
 function sanitizeThemeName(name) {
-  const cleaned = String(name || 'Cinnamon-Studio-Custom')
+  const allowed = String(name ?? '')
     .trim()
-    .replace(/[^a-zA-Z0-9._ -]/g, '')
-    .replace(/\s+/g, '-')
+    .split('')
+    .filter((ch) => /[A-Za-z0-9._ -]/.test(ch))
+    .join('');
+  const namePart = allowed
+    .split(/\s+/)
+    .filter(Boolean)
+    .join('-')
     .slice(0, 48);
-  if (!cleaned) return 'Cinnamon-Studio-Custom';
-  // '.' and '..' would resolve to parent directories outside the theme root.
-  if (cleaned.startsWith('.')) {
+  if (namePart.startsWith('.')) {
     throw new Error('Theme-Name darf nicht mit einem Punkt beginnen.');
   }
-  return cleaned;
+  return namePart || DEFAULT_STUDIO_CONFIG.themeName;
 }
 
-function hexToRgb(hex) {
-  const clean = String(hex || '#e82127').replace('#', '').trim();
-  const full = clean.length === 3
-    ? clean.split('').map((c) => c + c).join('')
-    : clean.padEnd(6, '0').slice(0, 6);
-  const num = parseInt(full, 16);
-  if (Number.isNaN(num)) return { r: 232, g: 33, b: 39 };
-  return {
-    r: (num >> 16) & 255,
-    g: (num >> 8) & 255,
-    b: num & 255,
-  };
+function rgb(hex) {
+  const value = String(hex ?? '');
+  if (!value.startsWith('#')) return null;
+  const digits = value.slice(1);
+  if (![3, 6].includes(digits.length) || !/^[0-9a-fA-F]+$/.test(digits)) return null;
+  const num = parseInt(digits, 16);
+  if (digits.length === 3) {
+    return [((num >> 8) & 15) * 17, ((num >> 4) & 15) * 17, (num & 15) * 17];
+  }
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
 }
 
-function rgba(hex, alpha) {
-  const { r, g, b } = hexToRgb(hex);
-  const a = Math.max(0, Math.min(1, Number(alpha)));
-  return `rgba(${r}, ${g}, ${b}, ${a.toFixed(2)})`;
+function normalizeConfig(rawConfig) {
+  const cfg = { ...DEFAULT_STUDIO_CONFIG, ...(rawConfig || {}) };
+  const accent = rgb(cfg.accentColor);
+  cfg.accentColor = accent
+    ? `#${accent.map((n) => n.toString(16).padStart(2, '0')).join('')}`
+    : DEFAULT_STUDIO_CONFIG.accentColor;
+  if (cfg.baseVariant !== 'light' && cfg.baseVariant !== 'dark') {
+    cfg.baseVariant = 'dark';
+  }
+  return cfg;
 }
 
-function findBaseThemeDir(variant) {
-  const candidates =
-    variant === 'light'
-      ? ['/usr/share/themes/Mint-Y-Red', '/usr/share/themes/Mint-Y', '/usr/share/themes/Mint-L-Red']
-      : ['/usr/share/themes/Mint-Y-Dark-Red', '/usr/share/themes/Mint-Y-Dark', '/usr/share/themes/Mint-L-Dark-Red'];
-  for (const dir of candidates) {
-    if (fs.existsSync(path.join(dir, 'cinnamon', 'cinnamon.css'))) {
-      return dir;
+function baseSchemePath(cfg) {
+  const name = cfg.baseVariant === 'light' ? 'BreezeLight' : 'BreezeDark';
+  return path.join('/usr/share/color-schemes', `${name}.colors`);
+}
+
+function schemeValue(content, group, key) {
+  let current = '';
+  for (const rawLine of String(content ?? '').split('\n')) {
+    const line = rawLine.trim();
+    if (line.startsWith('[') && line.endsWith(']')) {
+      current = line.slice(1, -1);
+      continue;
+    }
+    const equals = line.indexOf('=');
+    if (current === group && equals >= 0 && line.slice(0, equals).trim() === key) {
+      return line.slice(equals + 1).trim();
     }
   }
-  return null;
+  return undefined;
 }
 
-function buildStudioOverridesCss(cfg) {
-  const panelBgRgba = rgba(cfg.panelBg, cfg.panelOpacity);
-  const menuBgRgba = rgba(cfg.menuBg, cfg.menuOpacity);
-  const menuSubBgRgba = rgba(cfg.menuBg, Math.min(1, Number(cfg.menuOpacity) + 0.03));
-  const accentSoft = rgba(cfg.accentColor, 0.22);
-  const accentHover = rgba(cfg.accentColor, 0.34);
-  const accentGlow = rgba(cfg.accentColor, 0.55);
-  const borderRule = cfg.panelBorder
-    ? `1px solid ${rgba(cfg.panelBorderColor, cfg.panelBorderOpacity)}`
-    : 'none';
-  const menuBorder = `1px solid ${rgba(cfg.panelBorderColor, Math.max(0.08, Number(cfg.panelBorderOpacity)))}`;
-  const radius = Math.max(0, Math.min(28, Number(cfg.panelRadius) || 0));
-  const menuRadius = Math.max(0, Math.min(28, Number(cfg.menuRadius) || 0));
-  const notifRadius = Math.max(0, Math.min(28, Number(cfg.notificationRadius) || 10));
-  const margin = Math.max(0, Math.min(20, Number(cfg.panelMargin) || 0));
-  const endMargin = cfg.panelFullLength ? 0 : margin;
-  const panelRadius = cfg.panelFullLength ? 0 : radius;
-
-  const floatingCss = cfg.panelFloating
-    ? `
-.panel-bottom {
-  margin: 0 ${endMargin}px ${margin}px ${endMargin}px;
-  border-radius: ${panelRadius}px;
-  border: ${borderRule};
-  box-shadow: ${cfg.panelShadow ? '0 6px 20px rgba(0, 0, 0, 0.45)' : 'none'};
-}
-.panel-top {
-  margin: ${margin}px ${endMargin}px 0 ${endMargin}px;
-  border-radius: ${panelRadius}px;
-  border: ${borderRule};
-  box-shadow: ${cfg.panelShadow ? '0 6px 20px rgba(0, 0, 0, 0.45)' : 'none'};
-}
-.panel-left {
-  margin: ${endMargin}px 0 ${endMargin}px ${margin}px;
-  border-radius: ${panelRadius}px;
-  border: ${borderRule};
-  box-shadow: ${cfg.panelShadow ? '0 6px 20px rgba(0, 0, 0, 0.45)' : 'none'};
-}
-.panel-right {
-  margin: ${endMargin}px ${margin}px ${endMargin}px 0;
-  border-radius: ${panelRadius}px;
-  border: ${borderRule};
-  box-shadow: ${cfg.panelShadow ? '0 6px 20px rgba(0, 0, 0, 0.45)' : 'none'};
-}`
-    : `
-.panel-top, .panel-bottom, .panel-left, .panel-right {
-  margin: 0;
-  border-radius: 0;
-  border-top: ${cfg.panelBorder ? borderRule : 'none'};
-  box-shadow: ${cfg.panelShadow ? '0 0 12px rgba(0, 0, 0, 0.38)' : 'none'};
-}`;
-
-  // The app button is allocated the full panel height, so a border on it is
-  // clipped at the screen edge. Draw the indicator around the icon instead.
-  const iconBase = `
-#appButton.grouped-window-list-item-box {
-  margin: 0 2px;
-  border: none;
-  background-color: transparent;
-}
-.grouped-window-list-item-box #appMenuIcon {
-  icon-size: 28px;
-  border-radius: ${Math.max(4, Math.min(12, radius))}px;
-  border: 1px solid transparent;
-  transition-duration: 140ms;
-}`;
-
-  let indicatorCss = '';
-  if (cfg.activeIndicator === 'pill') {
-    indicatorCss = `${iconBase}
-.grouped-window-list-item-box:hover #appMenuIcon,
-.grouped-window-list-item-box:focus #appMenuIcon {
-  background-color: ${rgba(cfg.panelText, 0.1)};
-}
-.grouped-window-list-item-box:active #appMenuIcon,
-.grouped-window-list-item-box:checked #appMenuIcon {
-  background-color: ${accentSoft};
-  border-color: ${rgba(cfg.accentColor, 0.65)};
-}
-.grouped-window-list-item-box:active,
-.grouped-window-list-item-box:checked {
-  color: ${cfg.panelText};
-}`;
-  } else if (cfg.activeIndicator === 'glow') {
-    indicatorCss = `${iconBase}
-.grouped-window-list-item-box:hover #appMenuIcon,
-.grouped-window-list-item-box:focus #appMenuIcon {
-  background-color: ${rgba(cfg.accentColor, 0.14)};
-}
-.grouped-window-list-item-box:active #appMenuIcon,
-.grouped-window-list-item-box:checked #appMenuIcon {
-  background-color: ${accentSoft};
-  border-color: ${cfg.accentColor};
-  box-shadow: 0 0 10px ${accentGlow};
-}
-.grouped-window-list-item-box:active,
-.grouped-window-list-item-box:checked {
-  color: #ffffff;
-}`;
-  } else {
-    indicatorCss = `${iconBase}
-.grouped-window-list-item-box #appMenuIcon {
-  border-bottom: 2px solid transparent;
-  transition-duration: 120ms;
-}
-.grouped-window-list-item-box:hover #appMenuIcon,
-.grouped-window-list-item-box:focus #appMenuIcon {
-  background-color: ${rgba(cfg.panelText, 0.08)};
-}
-.grouped-window-list-item-box:active #appMenuIcon,
-.grouped-window-list-item-box:checked #appMenuIcon {
-  border-bottom-color: ${cfg.accentColor};
-  background-color: ${rgba(cfg.accentColor, 0.12)};
-}
-.grouped-window-list-item-box:active,
-.grouped-window-list-item-box:checked {
-  color: ${cfg.panelText};
-}`;
-  }
-
-  return `
-/* === CINNAMON STUDIO OVERRIDES === */
-/* studio-accent: ${cfg.accentColor} */
-
-.panel-top, .panel-bottom, .panel-left, .panel-right {
-  background-color: ${panelBgRgba};
-  color: ${cfg.panelText};
-  padding: ${cfg.panelFloating ? '0 6px' : '0 2px'};
-}
-${floatingCss}
-
-.panel-status-button,
-.applet-label,
-.applet-box {
-  color: ${cfg.panelText};
-}
-
-.applet-box {
-  border-radius: ${Math.max(4, Math.min(10, radius))}px;
-  transition-duration: 120ms;
-}
-.applet-box:hover,
-.applet-box:checked {
-  background-color: ${accentSoft};
-  color: #ffffff;
-}
-${indicatorCss}
-
-.grouped-window-list-item-box .progress {
-  background-color: ${rgba(cfg.accentColor, 0.85)};
-}
-
-.menu,
-.popup-menu {
-  background-color: ${menuBgRgba};
-  color: ${cfg.panelText};
-  border: ${menuBorder};
-  border-radius: ${menuRadius}px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
-}
-
-.popup-sub-menu {
-  background-color: ${menuSubBgRgba};
-}
-
-.popup-menu-item:active,
-.menu-application-button-selected,
-.menu-category-button-selected,
-.menu-favorites-button:hover {
-  background-color: ${accentHover};
-  color: #ffffff;
-  border-radius: ${Math.max(4, Math.min(10, menuRadius - 2))}px;
-}
-
-#menu-search-entry,
-#appmenu-search-entry,
-.run-dialog-entry {
-  border-radius: ${Math.max(6, Math.min(12, menuRadius))}px;
-  background-color: ${rgba(cfg.panelBg, 0.9)};
-  border: 1px solid ${rgba(cfg.panelBorderColor, 0.16)};
-}
-#menu-search-entry:focus,
-#appmenu-search-entry:focus,
-.run-dialog-entry:focus {
-  border: 1px solid ${cfg.accentColor};
-}
-
-#notification {
-  background-color: ${menuBgRgba};
-  border: ${menuBorder};
-  border-radius: ${notifRadius}px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-}
-
-.osd-window {
-  background-color: ${menuBgRgba};
-  border: ${menuBorder};
-  border-radius: ${notifRadius}px;
-}
-.osd-window .level-bar {
-  background-color: ${cfg.accentColor};
-  border-radius: 6px;
-}
-
-#Tooltip {
-  background-color: ${menuBgRgba};
-  color: ${cfg.panelText};
-  border: ${menuBorder};
-  border-radius: 8px;
-  padding: 5px 10px;
-}
-
-.workspace-switcher-box .workspace-button:outlined,
-.workspace-switcher-box .workspace-button:shaded {
-  border-color: ${cfg.accentColor};
-  background-color: ${accentSoft};
-}
-
-/* === USER CUSTOM CSS === */
-${cfg.customCss || ''}
-`;
-}
-
-function generateThemeCss(rawConfig) {
-  const cfg = { ...DEFAULT_STUDIO_CONFIG, ...rawConfig };
-  const baseDir = findBaseThemeDir(cfg.baseVariant);
-  let baseCss = '';
-  if (baseDir) {
-    baseCss = fs.readFileSync(path.join(baseDir, 'cinnamon', 'cinnamon.css'), 'utf8');
-    // Swap base Mint-Y-Red accent hex & rgb values with user's chosen accent color
-    const { r, g, b } = hexToRgb(cfg.accentColor);
-    baseCss = baseCss
-      .replace(/#e82127/gi, cfg.accentColor)
-      .replace(/rgba\(\s*232\s*,\s*33\s*,\s*39\s*,/g, `rgba(${r}, ${g}, ${b},`);
-  }
-  return {
-    baseDir,
-    css: `${baseCss}\n${buildStudioOverridesCss(cfg)}`,
-    config: cfg,
-  };
-}
-
-function ensureSymlink(target, linkPath) {
+function buildScheme(cfg) {
+  const basePath = baseSchemePath(cfg);
+  let scheme;
   try {
-    const stat = fs.lstatSync(linkPath);
-    if (stat.isSymbolicLink() || stat.isFile()) {
-      fs.unlinkSync(linkPath);
-    } else {
-      return;
-    }
+    scheme = fs.readFileSync(basePath, 'utf8');
   } catch {
-    // doesn't exist
+    throw new Error(`Basis-Farbplan ${basePath} fehlt.`);
   }
-  if (fs.existsSync(target)) {
-    fs.symlinkSync(target, linkPath);
+
+  const [r, g, b] = rgb(cfg.accentColor);
+  const base = `${BASE_ACCENT[0]}, ${BASE_ACCENT[1]}, ${BASE_ACCENT[2]}`;
+  const baseCompact = `${BASE_ACCENT[0]},${BASE_ACCENT[1]},${BASE_ACCENT[2]}`;
+  const replacement = `${r}, ${g}, ${b}`;
+  const replacementCompact = `${r},${g},${b}`;
+
+  const sourceLines = scheme.split('\n').map((line) => line.replace(/\r$/, ''));
+  while (sourceLines.length && sourceLines[sourceLines.length - 1] === '') sourceLines.pop();
+
+  const lines = [];
+  let inGeneral = false;
+  for (const line of sourceLines) {
+    const trimmed = line.trim();
+    if (trimmed === '[General]') {
+      inGeneral = true;
+      lines.push(line);
+      continue;
+    }
+    if (trimmed.startsWith('[')) inGeneral = false;
+    if (inGeneral) {
+      if (trimmed.startsWith('Name=')) {
+        lines.push(`Name=${cfg.themeName}`);
+        continue;
+      }
+      if (trimmed.startsWith('ColorScheme=')) {
+        lines.push(`ColorScheme=${cfg.themeName}`);
+        continue;
+      }
+    }
+    lines.push(
+      line
+        .split(baseCompact)
+        .join(replacementCompact)
+        .split(base)
+        .join(replacement)
+    );
   }
+
+  return `${lines.join('\n')}\n${STUDIO_MARKER}\n`;
 }
 
-async function saveAndApplyStudioTheme(rawConfig, applyNow = true) {
-  const cfg = {
-    ...DEFAULT_STUDIO_CONFIG,
-    ...rawConfig,
-    themeName: sanitizeThemeName(rawConfig.themeName),
+function previewScheme(config) {
+  return buildScheme(normalizeConfig(config));
+}
+
+// Behält die bisherige API für index.js bei: liefert den erzeugten Farbplan als "css".
+function generateThemeCss(rawConfig) {
+  const config = normalizeConfig(rawConfig);
+  return {
+    baseDir: baseSchemePath(config),
+    css: buildScheme(config),
+    config,
   };
+}
 
-  const { baseDir, css } = generateThemeCss(cfg);
-  const themeRoot = path.join(USER_THEMES_DIR, cfg.themeName);
-  const cinnamonDir = path.join(themeRoot, 'cinnamon');
-  fs.mkdirSync(cinnamonDir, { recursive: true });
+function saveStudioTheme(rawConfig) {
+  const config = normalizeConfig(rawConfig);
+  config.themeName = sanitizeThemeName(config.themeName);
+  const scheme = buildScheme(config);
 
-  // Symlink assets from base Mint-Y theme so switches, checkboxes, and arrows render cleanly
-  if (baseDir) {
-    const baseCinnamon = path.join(baseDir, 'cinnamon');
-    for (const assetDir of ['common-assets', 'dark-assets', 'light-assets']) {
-      ensureSymlink(path.join(baseCinnamon, assetDir), path.join(cinnamonDir, assetDir));
-    }
-  }
+  fs.mkdirSync(USER_THEMES_DIR, { recursive: true });
+  const target = path.join(USER_THEMES_DIR, `${config.themeName}.colors`);
+  fs.writeFileSync(target, scheme, 'utf8');
 
-  fs.writeFileSync(path.join(cinnamonDir, 'cinnamon.css'), css, 'utf8');
+  fs.mkdirSync(STUDIO_META_DIR, { recursive: true });
   fs.writeFileSync(
-    path.join(cinnamonDir, 'studio.json'),
-    JSON.stringify({ ...cfg, updatedAt: new Date().toISOString() }, null, 2),
+    path.join(STUDIO_META_DIR, `${config.themeName}.json`),
+    JSON.stringify(config, null, 2),
     'utf8'
   );
 
-  if (applyNow) {
-    await reloadCinnamonTheme(cfg.themeName);
-  }
-
   return {
-    themeName: cfg.themeName,
-    cssPath: path.join(cinnamonDir, 'cinnamon.css'),
-    config: cfg,
+    themeName: config.themeName,
+    cssPath: target,
+    config,
   };
 }
 
+async function saveAndApplyStudioTheme(rawConfig, applyNow = true) {
+  const result = saveStudioTheme(rawConfig);
+  if (applyNow) {
+    await reloadTheme(result.themeName);
+  }
+  return result;
+}
+
 function listStudioThemes() {
-  const results = [];
+  const configs = [];
+  let entries = [];
   try {
-    for (const entry of fs.readdirSync(USER_THEMES_DIR, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue;
-      const metaPath = path.join(USER_THEMES_DIR, entry.name, 'cinnamon', 'studio.json');
-      if (fs.existsSync(metaPath)) {
-        try {
-          const parsed = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
-          results.push({ ...DEFAULT_STUDIO_CONFIG, ...parsed, themeName: entry.name });
-        } catch {
-          // ignore malformed
-        }
+    entries = fs.readdirSync(USER_THEMES_DIR, { withFileTypes: true });
+  } catch {
+    return configs;
+  }
+  for (const entry of entries) {
+    if (!entry.name.endsWith('.colors')) continue;
+    const target = path.join(USER_THEMES_DIR, entry.name);
+    let content;
+    try {
+      content = fs.readFileSync(target, 'utf8');
+    } catch {
+      continue;
+    }
+    if (!content.split('\n').some((line) => line.trim() === STUDIO_MARKER)) continue;
+
+    const themeName = path.basename(entry.name, '.colors');
+    const accentRaw = schemeValue(content, 'Colors:Selection', 'BackgroundNormal');
+    let accentColor = DEFAULT_STUDIO_CONFIG.accentColor;
+    if (accentRaw) {
+      const parts = accentRaw
+        .split(',')
+        .map((part) => part.trim())
+        .filter((part) => part !== '')
+        .map(Number);
+      if (parts.length === 3 && parts.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) {
+        accentColor = `#${parts.map((n) => n.toString(16).padStart(2, '0')).join('')}`;
       }
     }
-  } catch {
-    // ignore
+
+    const background = schemeValue(content, 'Colors:Window', 'BackgroundNormal') || '';
+    const channels = background
+      .split(',')
+      .map((part) => part.trim())
+      .filter((part) => part !== '')
+      .map(Number)
+      .filter((number) => Number.isFinite(number));
+    const dark =
+      channels.length !== 3 ||
+      0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2] < 128;
+
+    configs.push({
+      themeName,
+      baseVariant: dark ? 'dark' : 'light',
+      accentColor,
+    });
   }
-  return results;
+  return configs.sort((a, b) => (a.themeName < b.themeName ? -1 : a.themeName > b.themeName ? 1 : 0));
 }
 
 function deleteStudioTheme(themeName) {
   const safeName = sanitizeThemeName(themeName);
-  const themeRoot = path.join(USER_THEMES_DIR, safeName);
-  const metaPath = path.join(themeRoot, 'cinnamon', 'studio.json');
-  // Safety check: only delete themes created by Cinnamon Studio
-  if (!fs.existsSync(metaPath)) {
-    throw new Error('Nur von Cinnamon Studio erstellte Themes können hier gelöscht werden.');
+  if (safeName !== themeName) throw new Error('Ungültiger Theme-Name.');
+  const target = path.join(USER_THEMES_DIR, `${themeName}.colors`);
+  let isTheme = false;
+  try {
+    isTheme = fs.statSync(target).isFile();
+  } catch {
+    isTheme = false;
   }
-  fs.rmSync(themeRoot, { recursive: true, force: true });
+  if (!isTheme) throw new Error('Theme wurde nicht gefunden.');
+  // Sicherheitsnetz: nur Farbpläne löschen, die Plasma Studio erzeugt hat.
+  const content = fs.readFileSync(target, 'utf8');
+  if (!content.split('\n').some((line) => line.trim() === STUDIO_MARKER)) {
+    throw new Error('Nur von Plasma Studio erstellte Farbpläne können hier gelöscht werden.');
+  }
+  fs.unlinkSync(target);
+  try {
+    fs.unlinkSync(path.join(STUDIO_META_DIR, `${themeName}.json`));
+  } catch {
+    // Metadaten sind optional.
+  }
   return true;
 }
 
@@ -540,8 +269,13 @@ module.exports = {
   DEFAULT_STUDIO_CONFIG,
   sanitizeThemeName,
   STUDIO_TEMPLATES,
+  normalizeConfig,
+  previewScheme,
   generateThemeCss,
+  saveStudioTheme,
   saveAndApplyStudioTheme,
   listStudioThemes,
   deleteStudioTheme,
+  USER_THEMES_DIR,
+  CONFIG_DIR,
 };

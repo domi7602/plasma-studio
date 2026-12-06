@@ -21,18 +21,18 @@ test('file URIs survive spaces, umlauts and URL reserved characters', () => {
 test('theme names cannot resolve to parent directories', () => {
   assert.throws(() => sanitizeThemeName('.'), /Punkt/);
   assert.throws(() => sanitizeThemeName('..'), /Punkt/);
-  assert.throws(() => sanitizeThemeName('../Mint-Y-Dark'), /Punkt/);
+  assert.throws(() => sanitizeThemeName('../BreezeDark'), /Punkt/);
   assert.equal(sanitizeThemeName('Mein Theme!'), 'Mein-Theme');
-  assert.equal(sanitizeThemeName(''), 'Cinnamon-Studio-Custom');
+  assert.equal(sanitizeThemeName(''), 'Plasma-Studio-Custom');
 });
 
-test('every writable gsettings key is covered by snapshot restore', () => {
-  const cinnamonSource = fs.readFileSync(
+test('every writable Plasma setting is covered by snapshot restore', () => {
+  const settingsSource = fs.readFileSync(
     path.join(__dirname, '..', 'src', 'main', 'cinnamon.js'),
     'utf8'
   );
   const handled = new Set(
-    [...cinnamonSource.matchAll(/case '([a-zA-Z]+\.[a-zA-Z0-9]+)'/g)].map((m) => m[1])
+    [...settingsSource.matchAll(/case '([a-zA-Z]+\.[a-zA-Z0-9]+)'/g)].map((m) => m[1])
   );
   assert.deepEqual([...handled].sort(), [...FULL_STATE_SETTINGS].sort());
 });

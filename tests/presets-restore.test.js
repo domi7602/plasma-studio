@@ -11,10 +11,10 @@ require.cache[cinnamonPath] = {
     getFullState: async () => ({}),
     applySetting: async (key, value) => {
       applied.push([key, value]);
-      if (key === 'themes.wm') throw new Error('WM-Theme nicht verfügbar');
+      if (key === 'themes.windowDecoration') throw new Error('Dekoration nicht verfügbar');
     },
-    updatePanelSetting: async () => {},
-    reloadCinnamonTheme: async () => {},
+    setPanel: async () => {},
+    reloadTheme: async () => {},
   },
 };
 
@@ -25,14 +25,14 @@ test('full snapshots restore every setting and report failures', async () => {
   for (const key of FULL_STATE_SETTINGS) {
     const [section, name] = key.split('.');
     fullState[section] ||= {};
-    fullState[section][name] = key.startsWith('panel.raw') ? ['1:0:bottom'] : 'value';
+    fullState[section][name] = 'value';
   }
-  fullState.themes.cinnamon = 'Mint-Y-Dark';
-  fullState.themes.wm = 'Missing-WM';
-  const result = await applyPresetPayload({ fullState });
+  fullState.themes.global = 'BreezeDark';
+  fullState.themes.windowDecoration = 'Missing-Decoration';
+  const result = await applyPresetPayload({ fullState, state: {} });
 
-  assert.ok(applied.some(([key, value]) => key === 'themes.cinnamon' && value === 'Mint-Y-Dark'));
-  assert.ok(applied.some(([key, value]) => key === 'panel.rawEnabled' && value[0] === '1:0:bottom'));
+  assert.ok(applied.some(([key, value]) => key === 'themes.global' && value === 'BreezeDark'));
+  assert.ok(applied.some(([key, value]) => key === 'panel.alignment' && value === 'value'));
   assert.equal(result.warnings.length, 1);
-  assert.match(result.warnings[0], /themes\.wm.*WM-Theme nicht verfügbar/);
+  assert.match(result.warnings[0], /themes\.windowDecoration.*Dekoration nicht verfügbar/);
 });

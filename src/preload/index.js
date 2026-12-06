@@ -1,13 +1,14 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('cinnamonStudio', {
+contextBridge.exposeInMainWorld('plasmaStudio', {
   // Window chrome
   minimize: () => ipcRenderer.invoke('window:minimize'),
   toggleMaximize: () => ipcRenderer.invoke('window:toggleMaximize'),
   close: () => ipcRenderer.invoke('window:close'),
   onMaximizedChange: (cb) => ipcRenderer.on('window:maximized', (_ev, isMax) => cb(isMax)),
+  copyText: (text) => ipcRenderer.invoke('clipboard:copy', text),
 
-  // Cinnamon state & catalogs
+  // Plasma state & catalogs (IPC channel names stay stable)
   bootstrap: () => ipcRenderer.invoke('cinnamon:bootstrap'),
   getState: () => ipcRenderer.invoke('cinnamon:getState'),
   setSetting: (key, value) => ipcRenderer.invoke('cinnamon:setSetting', key, value),
@@ -23,6 +24,8 @@ contextBridge.exposeInMainWorld('cinnamonStudio', {
 
   // Wallpapers
   listWallpapers: () => ipcRenderer.invoke('wallpapers:list'),
+  desktopPreviewUrl: (filePath) =>
+    `studio-img://local/?path=${encodeURIComponent(filePath)}&preview=desktop`,
   pickWallpaperFolder: () => ipcRenderer.invoke('wallpapers:pickFolder'),
   removeWallpaperFolder: (dirPath) => ipcRenderer.invoke('wallpapers:removeFolder', dirPath),
   pickWallpaperImage: () => ipcRenderer.invoke('wallpapers:pickImage'),

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -41,6 +41,19 @@ function setupProtocols() {
       if (!fs.existsSync(resolved)) {
         return new Response('Not found', { status: 404 });
       }
+
+      // The renderer may ask for an already generated thumbnail
+      // (studio-img://local/?path=...&thumb=<cache key>).
+      const thumb = url.searchParams.get('thumb');
+      if (thumb && /^[a-f0-9]{24}$/.test(thumb)) {
+        const cached = path.join(wallpaperThumbs.CACHE_DIR, `${thumb}.jpg`);
+        if (fs.existsSync(cached)) {
+          return net.fetch(pathToFileURL(cached).toString());
+        }
+      }
+
+      // preview=desktop requests the large desktop preview used by the
+      // interactive stage. The original image is served and scaled by the UI.
       return net.fetch(pathToFileURL(resolved).toString());
     } catch {
       return new Response('Error', { status: 500 });
@@ -150,11 +163,16 @@ function registerIpcHandlers() {
   });
   ipcMain.handle('window:close', () => mainWindow?.close());
 
-  // Core Cinnamon state & catalogs
+  ipcMain.handle('clipboard:copy', (_ev, text) => {
+    clipboard.writeText(String(text ?? ''));
+    return true;
+  });
+
+  // Core Plasma state & catalogs
   ipcMain.handle('cinnamon:bootstrap', async () => {
-    await presets.ensureInitialBackup();
-    const [state, fonts, sysInfo] = await Promise.all([
-      cinnamon.getFullState(),
+    const state = await cinnamon.getFullState();
+    await presets.ensureInitialBackup(state);
+    const [fonts, sysInfo] = await Promise.all([
       cinnamon.listSystemFonts(),
       cinnamon.getSystemInfo(),
     ]);
@@ -166,9 +184,11 @@ function registerIpcHandlers() {
     return {
       state,
       catalogs: {
-        cinnamonThemes: themes.cinnamon,
-        gtkThemes: themes.gtk,
-        wmThemes: themes.wm,
+        globalThemes: themes.globalThemes,
+        plasmaStyles: themes.plasmaStyles,
+        colorSchemes: themes.colorSchemes,
+        windowDecorations: themes.windowDecorations,
+        gtkThemes: themes.gtkThemes,
         icons,
         cursors,
         fonts,
@@ -191,7 +211,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('cinnamon:reloadTheme', async (_ev, themeName) => {
-    await cinnamon.reloadCinnamonTheme(themeName);
+    await cinnamon.reloadTheme(themeName);
     return true;
   });
 
@@ -199,11 +219,10 @@ function registerIpcHandlers() {
     const themes = cinnamon.scanThemes();
     const { icons, cursors } = cinnamon.scanIconsAndCursors();
     return {
-      cinnamonThemes: themes.cinnamon,
-      gtkThemes: themes.gtk,
-      wmThemes: themes.wm,
+      ...themes,
       icons,
       cursors,
+      fonts: await cinnamon.listSystemFonts(),
       savedStudioThemes: themeStudio.listStudioThemes(),
     };
   });
@@ -221,7 +240,7 @@ function registerIpcHandlers() {
     return {
       result,
       state,
-      cinnamonThemes: themes.cinnamon,
+      colorSchemes: themes.colorSchemes,
       savedStudioThemes: themeStudio.listStudioThemes(),
     };
   });
@@ -230,7 +249,7 @@ function registerIpcHandlers() {
     themeStudio.deleteStudioTheme(themeName);
     const themes = cinnamon.scanThemes();
     return {
-      cinnamonThemes: themes.cinnamon,
+      colorSchemes: themes.colorSchemes,
       savedStudioThemes: themeStudio.listStudioThemes(),
     };
   });
@@ -292,7 +311,7 @@ function registerIpcHandlers() {
     return {
       state,
       warnings,
-      cinnamonThemes: themes.cinnamon,
+      colorSchemes: themes.colorSchemes,
       savedStudioThemes: themeStudio.listStudioThemes(),
     };
   });
@@ -305,7 +324,7 @@ function registerIpcHandlers() {
   ipcMain.handle('presets:import', async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
       title: 'Preset importieren',
-      filters: [{ name: 'Cinnamon Studio Preset', extensions: ['json'] }],
+      filters: [{ name: 'Plasma Studio Preset', extensions: ['json'] }],
       properties: ['openFile'],
     });
     if (res.canceled || !res.filePaths.length) return null;
@@ -317,7 +336,7 @@ function registerIpcHandlers() {
     const res = await dialog.showSaveDialog(mainWindow, {
       title: 'Preset exportieren',
       defaultPath: `${suggestedName || id}.json`,
-      filters: [{ name: 'Cinnamon Studio Preset', extensions: ['json'] }],
+      filters: [{ name: 'Plasma Studio Preset', extensions: ['json'] }],
     });
     if (res.canceled || !res.filePath) return false;
     presets.exportPresetToFile(id, res.filePath);

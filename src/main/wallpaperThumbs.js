@@ -4,7 +4,7 @@ const os = require('os');
 const path = require('path');
 const { fileUriFromPath } = require('../shared/paths');
 
-const CACHE_DIR = path.join(os.homedir(), '.cache', 'cinnamon-studio', 'wallpaper-thumbs');
+const CACHE_DIR = path.join(os.homedir(), '.cache', 'plasma-studio', 'wallpaper-thumbs');
 const THUMB_WIDTH = 480;
 const THUMB_QUALITY = 0.82;
 const CONCURRENCY = 2;
@@ -12,12 +12,25 @@ const CONCURRENCY = 2;
 let activeWindow = null;
 let activeJob = null;
 
-function cacheKey(item) {
+function cacheKeyFor(filePath, mtimeMs, size, width = THUMB_WIDTH, quality = THUMB_QUALITY) {
   return crypto
     .createHash('sha1')
-    .update(`${item.path}|${item.mtimeMs || 0}|${item.size || 0}|${THUMB_WIDTH}|${THUMB_QUALITY}`)
+    .update(`${filePath}|${mtimeMs || 0}|${size || 0}|${width}|${quality}`)
     .digest('hex')
     .slice(0, 24);
+}
+
+function cacheKey(item) {
+  // The wallpaper entry already carries the key inside its preview URI.
+  if (item?.previewUrl) {
+    try {
+      const thumb = new URL(item.previewUrl).searchParams.get('thumb');
+      if (thumb) return thumb;
+    } catch {
+      // ungültige URI, unten neu berechnen
+    }
+  }
+  return cacheKeyFor(item.path, item.mtimeMs, item.size);
 }
 
 function thumbPathFor(item) {
@@ -78,7 +91,9 @@ async function renderThumbs(items) {
       const target = thumbPathFor(item);
       const tmp = `${target}.${process.pid}.tmp`;
       try {
-        fs.writeFileSync(tmp, Buffer.from(result.dataUrl.slice(comma + 1), 'base64'), { mode: 0o600 });
+        fs.writeFileSync(tmp, Buffer.from(result.dataUrl.slice(comma + 1), 'base64'), {
+          mode: 0o600,
+        });
         fs.renameSync(tmp, target);
         generated += 1;
       } catch {
@@ -117,6 +132,9 @@ function generateMissingThumbnails(items) {
 module.exports = {
   CACHE_DIR,
   THUMB_WIDTH,
+  THUMB_QUALITY,
+  cacheKey,
+  cacheKeyFor,
   attachThumbPaths,
   generateMissingThumbnails,
   hasThumb,
