@@ -23,8 +23,8 @@ Für Nutzer von KDE Plasma 6 auf Arch-basierten Systemen (z. B. CachyOS, Arch Li
 Für den ersten Build werden Rust ≥ 1.92, die GTK-/WebKitGTK-Entwicklungspakete sowie die Plasma-Werkzeuge benötigt, die die App aufruft:
 
 ```bash
-git clone https://github.com/domi7602/cinnamon-studio.git
-cd cinnamon-studio
+git clone https://github.com/domi7602/plasma-studio.git
+cd plasma-studio
 sudo pacman -S --needed base-devel pkg-config rust gtk4 webkitgtk-6.0 plasma-workspace kconfig qt6-tools kservice fontconfig
 ./run.sh
 ```

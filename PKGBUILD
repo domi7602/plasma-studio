@@ -1,11 +1,11 @@
 # Maintainer: Dominik <domi7602@users.noreply.github.com>
-# Hinweis: Das Repository heißt noch cinnamon-studio, das Produkt ist Plasma Studio.
+# Hinweis: Das Repository hieß früher cinnamon-studio, das Produkt ist Plasma Studio.
 pkgname=plasma-studio-git
 pkgver=1.0.0
 pkgrel=1
 pkgdesc="Kustomisierungsstudio für KDE Plasma 6 (GTK 4 + WebKitGTK)"
 arch=('x86_64')
-url="https://github.com/domi7602/cinnamon-studio"
+url="https://github.com/domi7602/plasma-studio"
 license=('MIT')
 depends=('gtk4' 'webkitgtk-6.0' 'plasma-workspace' 'kconfig' 'kservice' 'qt6-tools' 'fontconfig')
 makedepends=('git' 'rust' 'pkgconf')
