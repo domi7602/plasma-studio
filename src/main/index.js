@@ -4,7 +4,7 @@ const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { fileUriFromPath } = require('../shared/paths');
 
-const cinnamon = require('./cinnamon');
+const plasma = require('./plasma');
 const themeStudio = require('./themeStudio');
 const wallpapers = require('./wallpapers');
 const wallpaperThumbs = require('./wallpaperThumbs');
@@ -169,15 +169,15 @@ function registerIpcHandlers() {
   });
 
   // Core Plasma state & catalogs
-  ipcMain.handle('cinnamon:bootstrap', async () => {
-    const state = await cinnamon.getFullState();
+  ipcMain.handle('plasma:bootstrap', async () => {
+    const state = await plasma.getFullState();
     await presets.ensureInitialBackup(state);
     const [fonts, sysInfo] = await Promise.all([
-      cinnamon.listSystemFonts(),
-      cinnamon.getSystemInfo(),
+      plasma.listSystemFonts(),
+      plasma.getSystemInfo(),
     ]);
-    const themes = cinnamon.scanThemes();
-    const { icons, cursors } = cinnamon.scanIconsAndCursors();
+    const themes = plasma.scanThemes();
+    const { icons, cursors } = plasma.scanIconsAndCursors();
     const studioThemes = themeStudio.listStudioThemes();
     const presetList = presets.listPresets();
 
@@ -203,26 +203,26 @@ function registerIpcHandlers() {
     };
   });
 
-  ipcMain.handle('cinnamon:getState', async () => cinnamon.getFullState());
+  ipcMain.handle('plasma:getState', async () => plasma.getFullState());
 
-  ipcMain.handle('cinnamon:setSetting', async (_ev, key, value) => {
-    await cinnamon.applySetting(key, value);
-    return cinnamon.getFullState();
+  ipcMain.handle('plasma:setSetting', async (_ev, key, value) => {
+    await plasma.applySetting(key, value);
+    return plasma.getFullState();
   });
 
-  ipcMain.handle('cinnamon:reloadTheme', async (_ev, themeName) => {
-    await cinnamon.reloadTheme(themeName);
+  ipcMain.handle('plasma:reloadTheme', async (_ev, themeName) => {
+    await plasma.reloadTheme(themeName);
     return true;
   });
 
-  ipcMain.handle('cinnamon:rescanThemes', async () => {
-    const themes = cinnamon.scanThemes();
-    const { icons, cursors } = cinnamon.scanIconsAndCursors();
+  ipcMain.handle('plasma:rescanThemes', async () => {
+    const themes = plasma.scanThemes();
+    const { icons, cursors } = plasma.scanIconsAndCursors();
     return {
       ...themes,
       icons,
       cursors,
-      fonts: await cinnamon.listSystemFonts(),
+      fonts: await plasma.listSystemFonts(),
       savedStudioThemes: themeStudio.listStudioThemes(),
     };
   });
@@ -235,8 +235,8 @@ function registerIpcHandlers() {
 
   ipcMain.handle('studio:applyTheme', async (_ev, config, applyNow = true) => {
     const result = await themeStudio.saveAndApplyStudioTheme(config, applyNow);
-    const state = await cinnamon.getFullState();
-    const themes = cinnamon.scanThemes();
+    const state = await plasma.getFullState();
+    const themes = plasma.scanThemes();
     return {
       result,
       state,
@@ -247,7 +247,7 @@ function registerIpcHandlers() {
 
   ipcMain.handle('studio:deleteTheme', async (_ev, themeName) => {
     themeStudio.deleteStudioTheme(themeName);
-    const themes = cinnamon.scanThemes();
+    const themes = plasma.scanThemes();
     return {
       colorSchemes: themes.colorSchemes,
       savedStudioThemes: themeStudio.listStudioThemes(),
@@ -255,7 +255,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('studio:openThemesFolder', async () => {
-    const info = await cinnamon.getSystemInfo();
+    const info = await plasma.getSystemInfo();
     fs.mkdirSync(info.themesDir, { recursive: true });
     await shell.openPath(info.themesDir);
     return true;
@@ -293,8 +293,8 @@ function registerIpcHandlers() {
     });
     if (res.canceled || !res.filePaths.length) return null;
     const uri = fileUriFromPath(res.filePaths[0]);
-    await cinnamon.applySetting('background.pictureUri', uri);
-    return cinnamon.getFullState();
+    await plasma.applySetting('background.pictureUri', uri);
+    return plasma.getFullState();
   });
 
   // Presets & Snapshots
@@ -307,7 +307,7 @@ function registerIpcHandlers() {
 
   ipcMain.handle('presets:apply', async (_ev, id) => {
     const { state, warnings } = await presets.applyPresetById(id);
-    const themes = cinnamon.scanThemes();
+    const themes = plasma.scanThemes();
     return {
       state,
       warnings,

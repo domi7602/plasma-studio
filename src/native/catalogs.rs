@@ -285,8 +285,11 @@ fn accent(path: &Path, name: &str, scheme: Option<&str>) -> String {
     if let Some(defaults) = defaults
         && let Some(scheme) = value_in_group(&defaults, "kdeglobals", "ColorScheme")
     {
-        for root in ["/usr/share/color-schemes", "/home"] {
-            let candidate = Path::new(root).join(format!("{scheme}.colors"));
+        for root in [
+            PathBuf::from("/usr/share/color-schemes"),
+            glib::user_data_dir().join("color-schemes"),
+        ] {
+            let candidate = root.join(format!("{scheme}.colors"));
             if let Ok(text) = fs::read_to_string(&candidate)
                 && let Some(value) = value_in_group(&text, "Colors:Selection", "BackgroundNormal")
                 && let Some(hex) = rgb_hex(&value)

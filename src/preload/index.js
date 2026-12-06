@@ -8,12 +8,12 @@ contextBridge.exposeInMainWorld('plasmaStudio', {
   onMaximizedChange: (cb) => ipcRenderer.on('window:maximized', (_ev, isMax) => cb(isMax)),
   copyText: (text) => ipcRenderer.invoke('clipboard:copy', text),
 
-  // Plasma state & catalogs (IPC channel names stay stable)
-  bootstrap: () => ipcRenderer.invoke('cinnamon:bootstrap'),
-  getState: () => ipcRenderer.invoke('cinnamon:getState'),
-  setSetting: (key, value) => ipcRenderer.invoke('cinnamon:setSetting', key, value),
-  reloadTheme: (themeName) => ipcRenderer.invoke('cinnamon:reloadTheme', themeName),
-  rescanThemes: () => ipcRenderer.invoke('cinnamon:rescanThemes'),
+  // Plasma state & catalogs
+  bootstrap: () => ipcRenderer.invoke('plasma:bootstrap'),
+  getState: () => ipcRenderer.invoke('plasma:getState'),
+  setSetting: (key, value) => ipcRenderer.invoke('plasma:setSetting', key, value),
+  reloadTheme: (themeName) => ipcRenderer.invoke('plasma:reloadTheme', themeName),
+  rescanThemes: () => ipcRenderer.invoke('plasma:rescanThemes'),
 
   // Live Theme Studio
   previewStudioCss: (config) => ipcRenderer.invoke('studio:previewCss', config),

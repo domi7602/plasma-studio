@@ -2,10 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const applied = [];
-const cinnamonPath = require.resolve('../src/main/cinnamon');
-require.cache[cinnamonPath] = {
-  id: cinnamonPath,
-  filename: cinnamonPath,
+const plasmaPath = require.resolve('../src/main/plasma');
+require.cache[plasmaPath] = {
+  id: plasmaPath,
+  filename: plasmaPath,
   loaded: true,
   exports: {
     getFullState: async () => ({}),

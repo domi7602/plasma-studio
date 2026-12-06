@@ -508,6 +508,9 @@ async function applySetting(key, value) {
       if (!setting) throw new Error(`Unbekannte Einstellung: ${key}`);
       const encoded = encodeSetting(setting, value);
       await writeValue(setting.file, setting.group, setting.key, encoded);
+      if (setting.field === 'themes.gtk') {
+        await writeValue('gtk-4.0/settings.ini', setting.group, setting.key, encoded);
+      }
       await applyLive(key);
       return true;
     }
@@ -858,7 +861,7 @@ module.exports = {
   applySetting,
   setPanel,
   reloadTheme,
-  reloadCinnamonTheme: reloadTheme,
+  reloadPlasmaTheme: reloadTheme,
   scanThemes,
   scanIconsAndCursors,
   listSystemFonts,

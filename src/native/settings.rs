@@ -121,6 +121,9 @@ impl Plasma {
             .with_context(|| format!("Unbekannte Einstellung: {key}"))?;
         let encoded = setting.encode(value)?;
         write_value(setting.file, setting.group, setting.key, &encoded)?;
+        if setting.field == "themes.gtk" {
+            write_value("gtk-4.0/settings.ini", setting.group, setting.key, &encoded)?;
+        }
         apply_live(key, &encoded);
         Ok(())
     }

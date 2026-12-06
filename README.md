@@ -20,16 +20,29 @@ Für Nutzer von KDE Plasma 6 auf Arch-basierten Systemen (z. B. CachyOS, Arch Li
 
 `./run.sh` startet die Rust-Version. Der Desktop-Starter verwendet denselben Einstiegspunkt. Vorhandene Farbpläne, Wallpaper-Ordner, Snapshots und das Ursprungs-Backup werden weiterverwendet.
 
-Für den ersten Build werden Rust ≥ 1.92 und die GTK-/WebKitGTK-Entwicklungspakete benötigt:
+Für den ersten Build werden Rust ≥ 1.92, die GTK-/WebKitGTK-Entwicklungspakete sowie die Plasma-Werkzeuge benötigt, die die App aufruft:
 
 ```bash
 git clone https://github.com/domi7602/cinnamon-studio.git
 cd cinnamon-studio
-sudo pacman -S --needed base-devel pkg-config rust gtk4 webkitgtk-6.0
+sudo pacman -S --needed base-devel pkg-config rust gtk4 webkitgtk-6.0 plasma-workspace kconfig qt6-tools kservice fontconfig
 ./run.sh
 ```
 
 Nach Änderungen am Code: `./run.sh --build`. Tests: `cargo test --locked`. Die Electron-Version lässt sich mit `npm ci && npm run start:electron` starten.
+
+### Manuelle Installation
+
+[plasma-studio.desktop](plasma-studio.desktop) enthält keine Pfade aus diesem Checkout und funktioniert nach einer Installation in die üblichen Benutzerverzeichnisse:
+
+```bash
+cargo build --locked --release
+install -Dm755 target/release/plasma-studio ~/.local/bin/plasma-studio
+install -Dm644 assets/icon.svg ~/.local/share/icons/hicolor/scalable/apps/plasma-studio.svg
+install -Dm644 plasma-studio.desktop ~/.local/share/applications/plasma-studio.desktop
+```
+
+`~/.local/bin` muss im `PATH` liegen (bei KDE Plasma üblich). Danach erscheint „Plasma Studio“ im Startmenü.
 
 ## Projektstruktur und Wartung
 

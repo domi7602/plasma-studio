@@ -50,7 +50,7 @@
   }
 
   function fileUriToPath(uri) {
-    return window.CinnamonStudioPaths.fileUriToPath(uri);
+    return window.PlasmaStudioPaths.fileUriToPath(uri);
   }
 
   function toStudioImgUrl(filePath) {

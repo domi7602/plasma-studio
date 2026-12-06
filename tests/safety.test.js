@@ -28,7 +28,7 @@ test('theme names cannot resolve to parent directories', () => {
 
 test('every writable Plasma setting is covered by snapshot restore', () => {
   const settingsSource = fs.readFileSync(
-    path.join(__dirname, '..', 'src', 'main', 'cinnamon.js'),
+    path.join(__dirname, '..', 'src', 'main', 'plasma.js'),
     'utf8'
   );
   const handled = new Set(

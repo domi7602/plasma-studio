@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { getFullState, applySetting } = require('./cinnamon');
+const { getFullState, applySetting } = require('./plasma');
 const { saveAndApplyStudioTheme, listStudioThemes, STUDIO_TEMPLATES } = require('./themeStudio');
 
 const HOME = os.homedir();
@@ -9,7 +9,7 @@ const CONFIG_DIR = path.join(HOME, '.config', 'plasma-studio');
 const PRESETS_DIR = path.join(CONFIG_DIR, 'presets');
 const INITIAL_BACKUP_FILE = path.join(CONFIG_DIR, 'initial-backup.json');
 
-// Every writable setting from cinnamon.js. New snapshots store the full state,
+// Every writable setting from plasma.js. New snapshots store the full state,
 // and this list is used to verify that a snapshot can restore all of it.
 const FULL_STATE_SETTINGS = [
   'themes.global', 'themes.colorScheme', 'themes.plasmaStyle', 'themes.icon',

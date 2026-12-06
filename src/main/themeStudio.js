@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { reloadTheme } = require('./cinnamon');
+const { reloadTheme } = require('./plasma');
 
 const HOME = os.homedir();
 // Farbpläne liegen dort, wo Plasma sie einliest.
