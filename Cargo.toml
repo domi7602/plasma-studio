@@ -1,12 +1,12 @@
 [package]
-name = "cinnamon-studio"
+name = "plasma-studio"
 version = "1.0.0"
 edition = "2024"
 rust-version = "1.92"
 license = "MIT"
 
 [[bin]]
-name = "cinnamon-studio"
+name = "plasma-studio"
 path = "src/native/main.rs"
 
 [dependencies]

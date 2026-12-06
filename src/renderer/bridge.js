@@ -1,14 +1,14 @@
 (() => {
   // The legacy Electron launcher already supplies this interface via preload.
-  if (window.cinnamonStudio) return;
+  if (window.plasmaStudio) return;
 
-  const native = window.webkit?.messageHandlers?.cinnamonStudio;
+  const native = window.webkit?.messageHandlers?.plasmaStudio;
   if (!native) return;
 
   const invoke = (method, args) =>
     native.postMessage(JSON.stringify({ method, args })).then(JSON.parse);
 
-  window.cinnamonStudio = {
+  window.plasmaStudio = {
     minimize: () => invoke('minimize'),
     toggleMaximize: () => invoke('toggleMaximize'),
     close: () => invoke('close'),
@@ -42,7 +42,7 @@
   document.querySelector('.titlebar').addEventListener('mousedown', (event) => {
     if (event.button !== 0 || event.target.closest('.titlebar-actions')) return;
     if (event.detail === 2) {
-      window.cinnamonStudio.toggleMaximize();
+      window.plasmaStudio.toggleMaximize();
     } else {
       invoke('dragWindow');
     }

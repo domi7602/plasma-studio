@@ -19,14 +19,14 @@ impl Paths {
     pub fn new() -> Self {
         let home = glib::home_dir();
         Self {
-            config: home.join(".config/cinnamon-studio"),
-            thumb_cache: glib::user_cache_dir().join("cinnamon-studio/wallpaper-thumbs"),
+            config: home.join(".config/plasma-studio"),
+            thumb_cache: glib::user_cache_dir().join("plasma-studio/wallpaper-thumbs"),
             home,
         }
     }
 
     pub fn themes(&self) -> PathBuf {
-        self.home.join(".themes")
+        self.home.join(".local/share/color-schemes")
     }
 
     pub fn initial_backup(&self) -> PathBuf {

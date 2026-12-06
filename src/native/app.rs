@@ -10,7 +10,7 @@ use url::Url;
 
 use crate::{
     catalogs, presets,
-    settings::Cinnamon,
+    settings::Plasma,
     storage::Paths,
     theme::{self, StudioConfig},
     wallpapers::{self, Images},
@@ -79,15 +79,15 @@ pub enum Request {
 
 pub struct Backend {
     paths: Paths,
-    settings: Cinnamon,
+    settings: Plasma,
     images: Images,
 }
 
 impl Backend {
     pub fn spawn(paths: Paths, images: Images) -> Result<Worker<Self>> {
-        Worker::new("cinnamon-settings", move || Self {
+        Worker::new("plasma-settings", move || Self {
             paths,
-            settings: Cinnamon::new(),
+            settings: Plasma::new(),
             images,
         })
     }
@@ -116,7 +116,7 @@ impl Backend {
     }
 
     fn studio_update(&self, mut response: Value) -> Value {
-        response["cinnamonThemes"] = catalogs::scan(&self.paths).themes_only();
+        response["colorSchemes"] = catalogs::scan(&self.paths).themes_only();
         response["savedStudioThemes"] = json!(theme::list(&self.paths));
         response
     }
@@ -127,7 +127,6 @@ impl Backend {
             Request::GetState => self.state(),
             Request::SetSetting { key, value } => {
                 self.settings.set(&key, &value)?;
-                gio::Settings::sync();
                 self.state()
             }
             Request::ReloadTheme { theme_name } => {
@@ -139,7 +138,7 @@ impl Backend {
                 catalog["savedStudioThemes"] = json!(theme::list(&self.paths));
                 catalog
             }
-            Request::PreviewStudioCss { config } => json!(theme::preview_css(*config)?),
+            Request::PreviewStudioCss { config } => json!(theme::preview_scheme(*config)?),
             Request::ApplyStudioTheme { config, apply_now } => {
                 let result = theme::save(&self.paths, *config)?;
                 if apply_now {

@@ -1,270 +1,138 @@
-use std::{collections::HashMap, path::Path, thread, time::Duration};
+use std::{
+    collections::HashMap,
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
 
-use anyhow::{Context, Result, ensure};
-use gio::prelude::*;
-use glib::{Variant, variant::ToVariant};
+use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 
-const CINNAMON: &str = "org.cinnamon";
-const THEME: &str = "org.cinnamon.theme";
-const INTERFACE: &str = "org.cinnamon.desktop.interface";
-const WM: &str = "org.cinnamon.desktop.wm.preferences";
-const MUFFIN: &str = "org.cinnamon.muffin";
-const BACKGROUND: &str = "org.cinnamon.desktop.background";
-const NEMO: &str = "org.nemo.desktop";
+const PANEL_STATE_SCRIPT: &str = r#"
+var p = panels()[0];
+print(JSON.stringify({
+  location: p.location,
+  height: p.height,
+  hiding: p.hiding,
+  alignment: p.alignment,
+}));
+"#;
 
 enum DefaultValue {
     Text(&'static str),
     Flag(bool),
-    Integer(i32),
-    Decimal(f64),
-    Array,
-    HotCorners,
+    Integer(i64),
 }
 
 use DefaultValue::*;
 
 struct Setting {
     field: &'static str,
-    schema: &'static str,
+    file: &'static str,
+    group: &'static str,
     key: &'static str,
     default: DefaultValue,
 }
 
 macro_rules! setting {
-    ($field:literal, $schema:expr, $key:literal, $default:expr) => {
+    ($field:literal, $file:expr, $group:literal, $key:literal, $default:expr) => {
         Setting {
             field: $field,
-            schema: $schema,
+            file: $file,
+            group: $group,
             key: $key,
             default: $default,
         }
     };
 }
 
+const FONT_DEFAULT: &str = "Noto Sans,10,-1,0,400,0,0,0,0,0,0,0,0,0,0,1";
+
 // Keep reads, individual changes and snapshot restore on the same list of keys.
 #[rustfmt::skip]
 const SETTINGS: &[Setting] = &[
-    setting!("themes.cinnamon", THEME, "name", Text("")),
-    setting!("themes.gtk", INTERFACE, "gtk-theme", Text("")),
-    setting!("themes.icon", INTERFACE, "icon-theme", Text("")),
-    setting!("themes.cursor", INTERFACE, "cursor-theme", Text("")),
-    setting!("themes.cursorSize", INTERFACE, "cursor-size", Integer(24)),
-    setting!("themes.wm", WM, "theme", Text("")),
-    setting!("themes.colorScheme", "org.x.apps.portal", "color-scheme", Text("prefer-dark")),
-    setting!("fonts.interface", INTERFACE, "font-name", Text("Ubuntu 10")),
-    setting!("fonts.titlebar", WM, "titlebar-font", Text("Ubuntu Medium 10")),
-    setting!("fonts.desktop", NEMO, "font", Text("Ubuntu 10")),
-    setting!("fonts.textScaling", INTERFACE, "text-scaling-factor", Decimal(1.0)),
-    setting!("interface.enableAnimations", INTERFACE, "enable-animations", Flag(true)),
-    setting!("interface.overlayScrollbars", INTERFACE, "gtk-overlay-scrollbars", Flag(true)),
-    setting!("interface.clock24h", INTERFACE, "clock-use-24h", Flag(true)),
-    setting!("interface.clockDate", INTERFACE, "clock-show-date", Flag(false)),
-    setting!("interface.clockSeconds", INTERFACE, "clock-show-seconds", Flag(false)),
-    setting!("interface.menusHaveIcons", INTERFACE, "menus-have-icons", Flag(true)),
-    setting!("interface.buttonsHaveIcons", INTERFACE, "buttons-have-icons", Flag(false)),
-    setting!("panel.rawEnabled", CINNAMON, "panels-enabled", Array),
-    setting!("panel.rawHeight", CINNAMON, "panels-height", Array),
-    setting!("panel.rawAutohide", CINNAMON, "panels-autohide", Array),
-    setting!("panel.rawHideDelay", CINNAMON, "panels-hide-delay", Array),
-    setting!("panel.rawShowDelay", CINNAMON, "panels-show-delay", Array),
-    setting!("panel.editMode", CINNAMON, "panel-edit-mode", Flag(false)),
-    setting!("windows.buttonLayout", WM, "button-layout", Text(":minimize,maximize,close")),
-    setting!("windows.dblClickTitlebar", WM, "action-double-click-titlebar", Text("toggle-maximize")),
-    setting!("windows.midClickTitlebar", WM, "action-middle-click-titlebar", Text("lower")),
-    setting!("windows.rightClickTitlebar", WM, "action-right-click-titlebar", Text("menu")),
-    setting!("windows.focusMode", WM, "focus-mode", Text("click")),
-    setting!("windows.numWorkspaces", WM, "num-workspaces", Integer(4)),
-    setting!("windows.edgeTiling", MUFFIN, "edge-tiling", Flag(true)),
-    setting!("windows.centerNewWindows", MUFFIN, "center-new-windows", Flag(false)),
-    setting!("windows.autoMaximize", MUFFIN, "auto-maximize", Flag(false)),
-    setting!("windows.workspaceCycle", MUFFIN, "workspace-cycle", Flag(false)),
-    setting!("windows.backgroundTransition", MUFFIN, "background-transition", Text("blend")),
-    setting!("windows.unredirectFullscreen", MUFFIN, "unredirect-fullscreen-windows", Flag(false)),
-    setting!("effects.desktopEffects", CINNAMON, "desktop-effects", Flag(true)),
-    setting!("effects.dialogs", CINNAMON, "desktop-effects-on-dialogs", Flag(true)),
-    setting!("effects.menus", CINNAMON, "desktop-effects-on-menus", Flag(true)),
-    setting!("effects.speed", CINNAMON, "window-effect-speed", Integer(1)),
-    setting!("effects.alttabStyle", CINNAMON, "alttab-switcher-style", Text("icons+thumbnails")),
-    setting!("effects.hotcorners", CINNAMON, "hotcorner-layout", HotCorners),
-    setting!("background.pictureUri", BACKGROUND, "picture-uri", Text("")),
-    setting!("background.pictureOptions", BACKGROUND, "picture-options", Text("zoom")),
-    setting!("background.pictureOpacity", BACKGROUND, "picture-opacity", Integer(100)),
-    setting!("background.primaryColor", BACKGROUND, "primary-color", Text("#000000")),
-    setting!("background.secondaryColor", BACKGROUND, "secondary-color", Text("#000000")),
-    setting!("background.shadingType", BACKGROUND, "color-shading-type", Text("solid")),
-    setting!("desktopIcons.show", NEMO, "show-desktop-icons", Flag(true)),
-    setting!("desktopIcons.computer", NEMO, "computer-icon-visible", Flag(false)),
-    setting!("desktopIcons.home", NEMO, "home-icon-visible", Flag(false)),
-    setting!("desktopIcons.trash", NEMO, "trash-icon-visible", Flag(false)),
-    setting!("desktopIcons.volumes", NEMO, "volumes-visible", Flag(true)),
-    setting!("desktopIcons.network", NEMO, "network-icon-visible", Flag(false)),
+    // Themes
+    setting!("themes.global", "kdeglobals", "KDE", "LookAndFeelPackage", Text("org.kde.breeze.desktop")),
+    setting!("themes.colorScheme", "kdeglobals", "General", "ColorScheme", Text("BreezeDark")),
+    setting!("themes.plasmaStyle", "plasmarc", "Theme", "name", Text("default")),
+    setting!("themes.icon", "kdeglobals", "Icons", "Theme", Text("breeze-dark")),
+    setting!("themes.cursor", "kcminputrc", "Mouse", "cursorTheme", Text("breeze_cursors")),
+    setting!("themes.cursorSize", "kcminputrc", "Mouse", "cursorSize", Integer(24)),
+    setting!("themes.windowDecoration", "kwinrc", "org.kde.kdecoration2", "theme", Text("Breeze")),
+    setting!("themes.gtk", "gtk-3.0/settings.ini", "Settings", "gtk-theme-name", Text("Breeze")),
+    // Fonts
+    setting!("fonts.interface", "kdeglobals", "General", "font", Text(FONT_DEFAULT)),
+    setting!("fonts.menu", "kdeglobals", "General", "menuFont", Text(FONT_DEFAULT)),
+    setting!("fonts.toolbar", "kdeglobals", "General", "toolBarFont", Text(FONT_DEFAULT)),
+    setting!("fonts.titlebar", "kdeglobals", "WM", "activeFont", Text(FONT_DEFAULT)),
+    setting!("fonts.desktop", "kdeglobals", "General", "desktopFont", Text(FONT_DEFAULT)),
+    setting!("fonts.small", "kdeglobals", "General", "smallestReadableFont", Text(FONT_DEFAULT)),
+    // Interface
+    setting!("interface.singleClick", "kdeglobals", "KDE", "SingleClick", Flag(true)),
+    // Windows
+    setting!("windows.focusMode", "kwinrc", "Windows", "FocusPolicy", Text("ClickToFocus")),
+    setting!("windows.numWorkspaces", "kwinrc", "Desktops", "Number", Integer(1)),
+    setting!("windows.altTabStyle", "kwinrc", "TabBox", "Layout", Text("thumbnail")),
+    // Effects
+    setting!("effects.compositing", "kwinrc", "Compositing", "Enabled", Flag(true)),
+    setting!("effects.blur", "kwinrc", "Plugins", "blurEnabled", Flag(true)),
+    setting!("effects.wobbly", "kwinrc", "Plugins", "wobblywindowsEnabled", Flag(true)),
+    setting!("effects.magicLamp", "kwinrc", "Plugins", "magiclampEnabled", Flag(true)),
+    setting!("effects.dimInactive", "kwinrc", "Plugins", "diminactiveEnabled", Flag(false)),
+    setting!("effects.slidingPopups", "kwinrc", "Plugins", "slidingpopupsEnabled", Flag(true)),
 ];
 
-const PANEL_FIELDS: [(&str, &str); 5] = [
-    ("panel.position", "panel.rawEnabled"),
-    ("panel.height", "panel.rawHeight"),
-    ("panel.autohide", "panel.rawAutohide"),
-    ("panel.hideDelay", "panel.rawHideDelay"),
-    ("panel.showDelay", "panel.rawShowDelay"),
-];
+pub struct Plasma;
 
-const HOTCORNER_DEFAULTS: [&str; 4] = [
-    "expo:false:0",
-    "scale:false:0",
-    "scale:false:0",
-    "desktop:false:0",
-];
-
-pub struct Cinnamon {
-    schemas: HashMap<&'static str, (gio::SettingsSchema, gio::Settings)>,
-}
-
-impl Cinnamon {
+impl Plasma {
     pub fn new() -> Self {
-        let mut schemas = HashMap::new();
-        if let Some(source) = gio::SettingsSchemaSource::default() {
-            for setting in SETTINGS {
-                if schemas.contains_key(setting.schema) {
-                    continue;
-                }
-                if let Some(schema) = source.lookup(setting.schema, true)
-                    && schema.path().is_some()
-                {
-                    let settings =
-                        gio::Settings::new_full(&schema, None::<&gio::SettingsBackend>, None);
-                    schemas.insert(setting.schema, (schema, settings));
-                }
-            }
-        }
-        Self { schemas }
+        Self
     }
 
-    fn find(&self, setting: &Setting) -> Option<(&gio::SettingsSchema, &gio::Settings)> {
-        let (schema, values) = self.schemas.get(setting.schema)?;
-        schema.has_key(setting.key).then_some((schema, values))
-    }
-
-    fn value(&self, setting: &Setting) -> Option<Variant> {
-        let (_, values) = self.find(setting)?;
-        Some(values.value(setting.key))
+    fn value(&self, setting: &Setting) -> Option<String> {
+        read_value(setting.file, setting.group, setting.key)
     }
 
     pub fn state(&self) -> Value {
         let mut state = json!({});
         for setting in SETTINGS {
             let (section, name) = setting.field.split_once('.').unwrap();
-            state[section][name] = setting.decode(self.value(setting).as_ref());
+            state[section][name] = setting.decode(self.value(setting).as_deref());
         }
-        let panel = &mut state["panel"];
-        let enabled = strings(&panel["rawEnabled"]).unwrap_or_default();
-        let (id, monitor, position) = primary_panel(&enabled);
-        panel["id"] = json!(id);
-        panel["monitor"] = json!(monitor);
-        panel["position"] = json!(position);
-        panel["height"] = json!(
-            panel_entry(&panel["rawHeight"], id)
-                .and_then(|v| v.parse::<i32>().ok())
-                .filter(|v| *v > 0)
-                .unwrap_or(40)
-        );
-        panel["autohide"] = json!(panel_entry(&panel["rawAutohide"], id).unwrap_or("false"));
-        for (field, raw) in [("hideDelay", "rawHideDelay"), ("showDelay", "rawShowDelay")] {
-            panel[field] = json!(
-                panel_entry(&panel[raw], id)
-                    .and_then(|v| v.parse::<i32>().ok())
-                    .unwrap_or_default()
-            );
-        }
+        state["panel"] = panel_state();
+        state["windows"]["buttonLayout"] = json!(button_layout());
+        state["background"] = json!({ "pictureUri": wallpaper_uri() });
         state
     }
 
     pub fn set(&self, key: &str, value: &Value) -> Result<()> {
-        if let Some((_, raw)) = PANEL_FIELDS.iter().find(|(field, _)| *field == key) {
-            let enabled = self.panel_array("panel.rawEnabled")?;
-            let (id, monitor, _) = primary_panel(&enabled);
-            let new_value = match key {
-                "panel.position" => {
-                    let position = text(value)?;
-                    ensure!(
-                        matches!(position, "bottom" | "top" | "left" | "right"),
-                        "Ungültige Leistenposition."
-                    );
-                    format!("{monitor}:{position}")
-                }
-                "panel.height" => integer(value)?.clamp(20, 80).to_string(),
-                "panel.autohide" => {
-                    let mode = text(value)?;
-                    ensure!(
-                        matches!(mode, "false" | "intel" | "true"),
-                        "Ungültiger Ausblendmodus."
-                    );
-                    mode.to_owned()
-                }
-                _ => integer(value)?.clamp(0, 5000).to_string(),
-            };
-            let entries = self.panel_array(raw)?;
-            return self.set(raw, &json!(replace_panel_entry(entries, id, &new_value)));
+        if key.starts_with("panel.") {
+            return set_panel(key, value);
+        }
+        match key {
+            "windows.buttonLayout" => return set_button_layout(text(value)?),
+            "background.pictureUri" => return set_wallpaper(text(value)?),
+            _ => {}
         }
 
-        let setting = lookup(key)?;
-        let (schema, values) = self.find(setting).with_context(|| {
-            format!("Cinnamon-Einstellung {} wurde nicht gefunden.", setting.key)
-        })?;
-        let schema_key = schema.key(setting.key);
-        let encoded = setting.encode(value, &schema_key.default_value())?;
-        ensure!(
-            schema_key.range_check(&encoded),
-            "Ungültiger Wert für {key}."
-        );
-        values
-            .set_value(setting.key, &encoded)
-            .with_context(|| format!("Einstellung {key} konnte nicht gespeichert werden."))
-    }
-
-    fn panel_array(&self, field: &str) -> Result<Vec<String>> {
-        self.value(lookup(field)?)
-            .and_then(|v| v.get())
-            .with_context(|| format!("{field} konnte nicht gelesen werden."))
-    }
-
-    pub fn theme_name(&self) -> String {
-        self.value(&SETTINGS[0])
-            .and_then(|v| v.get())
-            .unwrap_or_default()
+        let setting = SETTINGS
+            .iter()
+            .find(|setting| setting.field == key)
+            .with_context(|| format!("Unbekannte Einstellung: {key}"))?;
+        let encoded = setting.encode(value)?;
+        write_value(setting.file, setting.group, setting.key, &encoded)?;
+        apply_live(key, &encoded);
+        Ok(())
     }
 
     pub fn reload_theme(&self, name: Option<&str>) -> Result<()> {
-        let current = self.theme_name();
-        let target = name.filter(|name| !name.is_empty()).unwrap_or(&current);
-        if target != current {
-            self.set("themes.cinnamon", &json!(target))?;
-        } else {
-            // Let Cinnamon lay out a Mint theme before switching back so auto-sized panel icons fit.
-            let temporary = ["Mint-Y-Dark-Red", "Mint-Y-Dark"]
-                .into_iter()
-                .find(|theme| {
-                    *theme != target
-                        && Path::new("/usr/share/themes")
-                            .join(theme)
-                            .join("cinnamon/cinnamon.css")
-                            .is_file()
-                })
-                .unwrap_or(if target == "cinnamon" {
-                    "Mint-Y-Dark"
-                } else {
-                    "cinnamon"
-                });
-            self.set("themes.cinnamon", &json!(temporary))?;
-            gio::Settings::sync();
-            thread::sleep(Duration::from_millis(400));
-            ensure!(
-                self.theme_name() == temporary,
-                "Das Cinnamon-Theme wurde während des Neuladens geändert."
-            );
-            self.set("themes.cinnamon", &json!(target))?;
-        }
-        gio::Settings::sync();
+        let scheme = name
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned)
+            .or_else(|| read_value("kdeglobals", "General", "ColorScheme"))
+            .unwrap_or_else(|| "BreezeDark".into());
+        run("plasma-apply-colorscheme", &[scheme.as_str()])
+            .context("Farbplan anwenden")?;
         Ok(())
     }
 
@@ -273,95 +141,352 @@ impl Cinnamon {
     }
 }
 
-fn lookup(field: &str) -> Result<&'static Setting> {
-    SETTINGS
-        .iter()
-        .find(|s| s.field == field)
-        .with_context(|| format!("Unbekannte Einstellung: {field}"))
-}
-
 impl Setting {
-    fn decode(&self, value: Option<&Variant>) -> Value {
+    fn decode(&self, value: Option<&str>) -> Value {
+        let value = value.unwrap_or_default();
         match self.default {
-            Text(default) => json!(
-                value
-                    .and_then(Variant::str)
-                    .filter(|s| !s.is_empty())
-                    .unwrap_or(default)
-            ),
-            Flag(default) => json!(value.and_then(Variant::get::<bool>).unwrap_or(default)),
-            Integer(default) => {
-                let number = value.and_then(|v| {
-                    v.get::<i32>()
-                        .map(i64::from)
-                        .or_else(|| v.get::<u32>().map(i64::from))
-                });
-                json!(number.unwrap_or(i64::from(default)))
-            }
-            Decimal(default) => json!(value.and_then(Variant::get::<f64>).unwrap_or(default)),
-            Array => json!(
-                value
-                    .and_then(Variant::get::<Vec<String>>)
-                    .unwrap_or_default()
-            ),
-            HotCorners => {
-                let raw = value
-                    .and_then(Variant::get::<Vec<String>>)
-                    .unwrap_or_default();
-                if raw.len() == 4 {
-                    json!(raw.iter().map(|s| decode_corner(s)).collect::<Vec<_>>())
+            Text(default) => {
+                if self.field.starts_with("fonts.") {
+                    json!(decode_font(value, default))
                 } else {
-                    json!(HOTCORNER_DEFAULTS.map(decode_corner))
+                    json!(if value.is_empty() { default } else { value })
                 }
             }
+            Flag(default) => json!(match value {
+                "true" => true,
+                "false" => false,
+                _ => default,
+            }),
+            Integer(default) => json!(value.parse::<i64>().unwrap_or(default)),
         }
     }
 
-    fn encode(&self, value: &Value, schema_default: &Variant) -> Result<Variant> {
+    fn encode(&self, value: &Value) -> Result<String> {
         Ok(match self.default {
-            Text(_) => text(value)?.to_variant(),
-            Flag(_) => value
-                .as_bool()
-                .context("Ein-/Aus-Wert erwartet.")?
-                .to_variant(),
-            Integer(_) => {
-                let number = integer(value)?;
-                let number = match self.field {
-                    "windows.numWorkspaces" => number.clamp(1, 12),
-                    "effects.speed" => number.clamp(0, 2),
-                    "background.pictureOpacity" => number.clamp(0, 100),
-                    _ => number,
-                };
-                if schema_default.is::<u32>() {
-                    u32::try_from(number)?.to_variant()
+            Text(_) => {
+                let text = text(value)?;
+                if self.field.starts_with("fonts.") {
+                    encode_font(self.file, self.group, self.key, text)
                 } else {
-                    number.to_variant()
+                    text.to_owned()
                 }
             }
-            Decimal(_) => {
-                let number = value.as_f64().context("Zahl erwartet.")?;
-                ((number * 100.0).round() / 100.0).to_variant()
+            Flag(_) => {
+                if value.as_bool().context("Ein-/Aus-Wert erwartet.")? {
+                    "true".into()
+                } else {
+                    "false".into()
+                }
             }
-            Array => strings(value)?.to_variant(),
-            HotCorners => {
-                let list = value
-                    .as_array()
-                    .context("Liste der aktiven Ecken erwartet.")?;
-                ensure!(list.len() == 4, "Vier aktive Ecken erwartet.");
-                let rows = list
-                    .iter()
-                    .map(|corner| {
-                        let action = text(&corner["action"])?;
-                        let enabled = corner["enabled"]
-                            .as_bool()
-                            .context("Ein-/Aus-Wert erwartet.")?;
-                        let delay = integer(&corner["delay"])?;
-                        Ok(format!("{action}:{enabled}:{delay}"))
-                    })
-                    .collect::<Result<Vec<_>>>()?;
-                rows.to_variant()
-            }
+            Integer(_) => integer(value)?.to_string(),
         })
+    }
+}
+
+fn config_path(file: &str) -> PathBuf {
+    glib::user_config_dir().join(file)
+}
+
+fn read_value(file: &str, group: &str, key: &str) -> Option<String> {
+    let content = fs::read_to_string(config_path(file)).ok()?;
+    parse_ini(&content).get(group)?.get(key).cloned()
+}
+
+fn write_value(file: &str, group: &str, key: &str, value: &str) -> Result<()> {
+    let path = config_path(file);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    run(
+        "kwriteconfig6",
+        &[
+            "--file",
+            path.to_str().context("Ungültiger Konfigurationspfad.")?,
+            "--group",
+            group,
+            "--key",
+            key,
+            "--notify",
+            value,
+        ],
+    )
+    .with_context(|| format!("{file}: {group}/{key} schreiben"))?;
+    Ok(())
+}
+
+fn run(program: &str, args: &[&str]) -> Result<()> {
+    let output = Command::new(program)
+        .args(args)
+        .output()
+        .with_context(|| format!("{program} konnte nicht gestartet werden."))?;
+    ensure!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr).trim()
+    );
+    Ok(())
+}
+
+fn parse_ini(content: &str) -> HashMap<String, HashMap<String, String>> {
+    let mut groups: HashMap<String, HashMap<String, String>> = HashMap::new();
+    let mut current = String::new();
+    for line in content.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') || line.starts_with(';') {
+            continue;
+        }
+        if line.starts_with('[') && line.ends_with(']') {
+            current = line[1..line.len() - 1].to_owned();
+            groups.entry(current.clone()).or_default();
+            continue;
+        }
+        if let Some((key, value)) = line.split_once('=') {
+            groups
+                .entry(current.clone())
+                .or_default()
+                .insert(key.trim().to_owned(), value.trim().replace("\\$", "$"));
+        }
+    }
+    groups
+}
+
+fn qdbus(args: &[&str]) -> Result<String> {
+    let output = Command::new("qdbus6")
+        .args(args)
+        .output()
+        .context("qdbus6 konnte nicht gestartet werden.")?;
+    ensure!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr).trim()
+    );
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+}
+
+fn run_script(script: &str) -> Result<String> {
+    qdbus(&[
+        "org.kde.plasmashell",
+        "/PlasmaShell",
+        "org.kde.PlasmaShell.evaluateScript",
+        script,
+    ])
+}
+
+fn panel_state() -> Value {
+    let reply = run_script(PANEL_STATE_SCRIPT)
+        .ok()
+        .and_then(|reply| serde_json::from_str::<Value>(&reply).ok())
+        .unwrap_or_else(|| json!({}));
+    let hiding = match reply["hiding"].as_str().unwrap_or("none") {
+        "autohide" => "true",
+        "dock" => "intel",
+        _ => "false",
+    };
+    json!({
+        "position": reply["location"].as_str().unwrap_or("bottom"),
+        "height": reply["height"].as_i64().unwrap_or(44),
+        "autohide": hiding,
+        "alignment": reply["alignment"].as_str().unwrap_or("fill"),
+    })
+}
+
+fn set_panel(key: &str, value: &Value) -> Result<()> {
+    let script = match key {
+        "panel.position" => {
+            let position = text(value)?;
+            ensure!(
+                matches!(position, "bottom" | "top" | "left" | "right"),
+                "Ungültige Leistenposition."
+            );
+            format!("panels()[0].location = '{position}';")
+        }
+        "panel.height" => {
+            let height = integer(value)?.clamp(20, 96);
+            format!("panels()[0].height = {height};")
+        }
+        "panel.autohide" => {
+            let hiding = match text(value)? {
+                "false" => "none",
+                "true" => "autohide",
+                "intel" => "dock",
+                mode => bail!("Ungültiger Ausblendmodus: {mode}"),
+            };
+            format!("panels()[0].hiding = '{hiding}';")
+        }
+        "panel.alignment" => {
+            let alignment = text(value)?;
+            ensure!(
+                matches!(alignment, "fill" | "left" | "center" | "right"),
+                "Ungültige Ausrichtung."
+            );
+            format!("panels()[0].alignment = '{alignment}';")
+        }
+        other => bail!("Unbekannte Leisteneinstellung: {other}"),
+    };
+    run_script(&script)?;
+    Ok(())
+}
+
+fn button_layout() -> String {
+    let left = read_value("kwinrc", "org.kde.kdecoration2", "ButtonsOnLeft")
+        .unwrap_or_else(|| "MS".into());
+    let right = read_value("kwinrc", "org.kde.kdecoration2", "ButtonsOnRight")
+        .unwrap_or_else(|| "IAX".into());
+    format!("{left}:{right}")
+}
+
+fn set_button_layout(layout: &str) -> Result<()> {
+    let (left, right) = layout.split_once(':').context("Format links:rechts erwartet.")?;
+    ensure!(
+        left.bytes().chain(right.bytes()).all(|c| c.is_ascii_uppercase()),
+        "Ungültige Fensterknopf-Belegung."
+    );
+    write_value("kwinrc", "org.kde.kdecoration2", "ButtonsOnLeft", left)?;
+    write_value("kwinrc", "org.kde.kdecoration2", "ButtonsOnRight", right)?;
+    apply_live("themes.windowDecoration", "");
+    Ok(())
+}
+
+fn wallpaper_uri() -> String {
+    fs::read_to_string(config_path("plasma-org.kde.plasma.desktop-appletsrc"))
+        .map(|content| wallpaper_from_content(&content))
+        .unwrap_or_default()
+}
+
+fn wallpaper_from_content(content: &str) -> String {
+    let groups = parse_ini(content);
+    let prefix = "Containments][";
+    let desktop_ids: Vec<&str> = groups
+        .iter()
+        .filter(|(group, values)| {
+            group.starts_with(prefix)
+                && !group[prefix.len()..].contains(']')
+                && values.get("formfactor").is_some_and(|value| value == "0")
+        })
+        .map(|(group, _)| &group[prefix.len()..])
+        .collect();
+    for id in &desktop_ids {
+        let wanted = format!("{prefix}{id}][Wallpaper][org.kde.image][General");
+        if let Some(image) = groups.get(&wanted).and_then(|values| values.get("Image"))
+            && !image.is_empty()
+        {
+            return image.clone();
+        }
+    }
+    groups
+        .into_iter()
+        .filter(|(group, _)| group.contains("[Wallpaper][org.kde.image][General"))
+        .find_map(|(_, values)| values.get("Image").filter(|image| !image.is_empty()).cloned())
+        .unwrap_or_default()
+}
+
+fn set_wallpaper(uri: &str) -> Result<()> {
+    let path = if let Some(path) = uri.strip_prefix("file://") {
+        percent_decode(path)
+    } else {
+        uri.to_owned()
+    };
+    ensure!(
+        Path::new(&path).is_file(),
+        "Wallpaper-Datei wurde nicht gefunden."
+    );
+    run("plasma-apply-wallpaperimage", &[path.as_str()]).context("Wallpaper anwenden")?;
+    Ok(())
+}
+
+fn percent_decode(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%'
+            && index + 2 < bytes.len()
+            && let Ok(byte) = u8::from_str_radix(&value[index + 1..index + 3], 16)
+        {
+            out.push(byte);
+            index += 3;
+            continue;
+        }
+        out.push(bytes[index]);
+        index += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn apply_live(key: &str, _encoded: &str) {
+    let notify = |kind: &str| {
+        let _ = qdbus(&[
+            "org.kde.KGlobalSettings",
+            "/KGlobalSettings",
+            "org.kde.KGlobalSettings.notifyChange",
+            kind,
+            "0",
+        ]);
+    };
+    match key {
+        "themes.colorScheme" => {
+            if let Some(name) = read_value("kdeglobals", "General", "ColorScheme") {
+                let _ = run("plasma-apply-colorscheme", &[name.as_str()]);
+            }
+        }
+        "themes.global" => {
+            if let Some(name) = read_value("kdeglobals", "KDE", "LookAndFeelPackage") {
+                let _ = run("plasma-apply-lookandfeel", &["--apply", name.as_str()]);
+            }
+        }
+        "themes.plasmaStyle" => {
+            if let Some(name) = read_value("plasmarc", "Theme", "name") {
+                let _ = run("plasma-apply-desktoptheme", &[name.as_str()]);
+            }
+        }
+        "themes.icon" => {
+            let _ = run("kbuildsycoca6", &["--noincremental"]);
+            notify("4");
+        }
+        "themes.cursor" | "themes.cursorSize" => notify("5"),
+        "themes.windowDecoration" => {
+            let _ = qdbus(&["org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure"]);
+        }
+        key if key.starts_with("fonts.") => notify("1"),
+        key if key.starts_with("effects.") || key.starts_with("windows.") => {
+            let _ = qdbus(&["org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure"]);
+        }
+        _ => {}
+    }
+}
+
+fn decode_font(raw: &str, default: &str) -> String {
+    let raw = if raw.is_empty() { default } else { raw };
+    let mut parts = raw.split(',');
+    let family = parts.next().unwrap_or("Noto Sans").trim();
+    let size = parts
+        .next()
+        .and_then(|size| size.trim().parse::<f64>().ok())
+        .unwrap_or(10.0);
+    let size = if size.fract() == 0.0 {
+        format!("{}", size as i64)
+    } else {
+        format!("{size:.1}")
+    };
+    format!("{family} {size}")
+}
+
+fn encode_font(file: &str, group: &str, key: &str, value: &str) -> String {
+    let existing = read_value(file, group, key).unwrap_or_else(|| FONT_DEFAULT.into());
+    let mut parts: Vec<String> = existing.split(',').map(str::to_owned).collect();
+    while parts.len() < 15 {
+        parts.push("0".into());
+    }
+    let (family, size) = split_font(value);
+    parts[0] = family;
+    parts[1] = size;
+    parts.join(",")
+}
+
+fn split_font(value: &str) -> (String, String) {
+    match value.rsplit_once(' ') {
+        Some((family, size)) if size.parse::<f64>().is_ok() => (family.trim().into(), size.into()),
+        _ => (value.trim().into(), "10".into()),
     }
 }
 
@@ -372,70 +497,11 @@ fn text(value: &Value) -> Result<&str> {
         .context("Textwert erwartet.")
 }
 
-fn integer(value: &Value) -> Result<i32> {
-    let value = value.as_f64().context("Zahl erwartet.")?.round();
-    ensure!(
-        (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&value),
-        "Zahl außerhalb des gültigen Bereichs."
-    );
-    Ok(value as i32)
-}
-
-fn strings(value: &Value) -> Result<Vec<String>> {
+fn integer(value: &Value) -> Result<i64> {
     value
-        .as_array()
-        .context("Textliste erwartet.")?
-        .iter()
-        .map(|v| Ok(text(v)?.to_owned()))
-        .collect()
-}
-
-fn primary_panel(enabled: &[String]) -> (&str, i32, &str) {
-    let mut parts = enabled
-        .first()
-        .map_or("1:0:bottom", String::as_str)
-        .split(':');
-    let id = parts.next().filter(|id| !id.is_empty()).unwrap_or("1");
-    let monitor = parts
-        .next()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or_default();
-    let position = parts.next().filter(|p| !p.is_empty()).unwrap_or("bottom");
-    (id, monitor, position)
-}
-
-fn panel_entry<'a>(list: &'a Value, id: &str) -> Option<&'a str> {
-    list.as_array()?
-        .iter()
-        .filter_map(Value::as_str)
-        .filter_map(|s| s.split_once(':'))
-        .find_map(|(panel, value)| (panel == id).then_some(value))
-}
-
-fn replace_panel_entry(mut entries: Vec<String>, id: &str, value: &str) -> Vec<String> {
-    let updated = format!("{id}:{value}");
-    let mut replaced = false;
-    for entry in &mut entries {
-        if entry.split_once(':').is_some_and(|(panel, _)| panel == id) {
-            *entry = updated.clone();
-            replaced = true;
-        }
-    }
-    if !replaced {
-        entries.push(updated);
-    }
-    entries
-}
-
-fn decode_corner(raw: &str) -> Value {
-    let mut parts = raw.rsplitn(3, ':');
-    let delay = parts
-        .next()
-        .and_then(|s| s.parse::<i32>().ok())
-        .unwrap_or_default();
-    let enabled = parts.next() == Some("true");
-    let action = parts.next().unwrap_or("expo");
-    json!({ "action": action, "enabled": enabled, "delay": delay })
+        .as_i64()
+        .or_else(|| value.as_f64().map(|number| number.round() as i64))
+        .context("Zahl erwartet.")
 }
 
 fn restore_with(
@@ -443,43 +509,37 @@ fn restore_with(
     legacy: &Value,
     mut set: impl FnMut(&str, &Value) -> Result<()>,
 ) -> Vec<String> {
-    let value = |field: &str| {
-        let (section, key) = field.split_once('.').unwrap();
-        let full_value = &full[section][key];
-        let legacy_value = &legacy[section][key];
-        if !full_value.is_null() {
-            Some(full_value)
-        } else {
-            (!legacy_value.is_null() && legacy_value.as_str() != Some("")).then_some(legacy_value)
-        }
-    };
     let mut warnings = Vec::new();
-    let mut apply = |key, value| match set(key, value) {
-        Ok(()) => true,
-        Err(err) => {
+    let mut apply = |key: &str, value: &Value| {
+        if let Err(err) = set(key, value) {
             warnings.push(format!("{key}: {err:#}"));
-            false
         }
     };
-    let mut restored_arrays = [false; PANEL_FIELDS.len()];
-    for (index, (_, raw)) in PANEL_FIELDS.iter().enumerate() {
-        if let Some(raw_value) = value(raw) {
-            restored_arrays[index] = apply(raw, raw_value);
+    if let (Some(section), Some(fields)) = (full.as_object(), legacy.as_object()) {
+        for (section_name, values) in section {
+            for (name, value) in values.as_object().into_iter().flatten() {
+                if value.is_null() || full[section_name][name].is_null() {
+                    continue;
+                }
+                let key = format!("{section_name}.{name}");
+                if key.starts_with("panel.")
+                    && !matches!(
+                        key.as_str(),
+                        "panel.position" | "panel.height" | "panel.autohide" | "panel.alignment"
+                    )
+                {
+                    continue;
+                }
+                apply(&key, value);
+            }
         }
-    }
-    for (index, (field, _)) in PANEL_FIELDS.iter().enumerate() {
-        if !restored_arrays[index]
-            && let Some(scalar_value) = value(field)
-        {
-            apply(field, scalar_value);
-        }
-    }
-    for setting in SETTINGS
-        .iter()
-        .filter(|s| !s.field.starts_with("panel.raw"))
-    {
-        if let Some(value) = value(setting.field) {
-            apply(setting.field, value);
+        for (section_name, values) in fields {
+            for (name, value) in values.as_object().into_iter().flatten() {
+                let key = format!("{section_name}.{name}");
+                if full[section_name][name].is_null() && !value.is_null() {
+                    apply(&key, value);
+                }
+            }
         }
     }
     warnings
@@ -490,33 +550,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn legacy_panel_edits_preserve_the_other_panels() {
-        let entries = vec!["7:34".into(), "2:50".into()];
-        assert_eq!(replace_panel_entry(entries, "7", "40"), ["7:40", "2:50"]);
-        assert_eq!(primary_panel(&["7:1:left".into()]), ("7", 1, "left"));
+    fn parses_nested_kconfig_groups() {
+        let content = "[Containments][23]\nplugin=org.kde.panel\n\n[General]\nfont=Noto Sans,10,-1,0,400,0,0,0,0,0,0,0,0,0,0,1\n";
+        let groups = parse_ini(content);
+        assert_eq!(groups["Containments][23"]["plugin"], "org.kde.panel");
+        assert_eq!(groups["General"]["font"], FONT_DEFAULT);
     }
 
     #[test]
-    fn complete_backup_preserves_raw_panel_layout_and_warns_about_failed_settings() {
-        let full = json!({
-            "panel": { "rawEnabled": [], "position": "bottom", "rawHeight": ["1:100", "3:65"], "height": 100 },
-            "themes": { "wm": "Missing" }
-        });
-        let legacy = json!({ "panel": { "hideDelay": 50 } });
-        let mut applied = Vec::new();
-        let warnings = restore_with(&full, &legacy, |key, value| {
-            applied.push((key.to_owned(), value.clone()));
-            if key == "themes.wm" {
-                anyhow::bail!("WM-Theme nicht verfügbar");
-            }
-            Ok(())
-        });
-        assert_eq!(applied[0], ("panel.rawEnabled".into(), json!([])));
-        assert_eq!(
-            applied[1],
-            ("panel.rawHeight".into(), json!(["1:100", "3:65"]))
-        );
-        assert_eq!(applied[2], ("panel.hideDelay".into(), json!(50)));
-        assert_eq!(warnings, ["themes.wm: WM-Theme nicht verfügbar"]);
+    fn fonts_round_trip_through_ui_format() {
+        let decoded = decode_font(FONT_DEFAULT, FONT_DEFAULT);
+        assert_eq!(decoded, "Noto Sans 10");
+        assert_eq!(split_font("Noto Sans 12"), ("Noto Sans".into(), "12".into()));
+        assert_eq!(split_font("Hack"), ("Hack".into(), "10".into()));
+    }
+
+    #[test]
+    fn wallpaper_uses_the_desktop_containment_not_the_panel() {
+        let content = "[Containments][4]\nformfactor=2\n\n[Containments][4][Wallpaper][org.kde.image][General]\nImage=/tmp/panel.png\n\n[Containments][43]\nformfactor=0\n\n[Containments][43][Wallpaper][org.kde.image][General]\nImage=file:///tmp/desktop.png\n";
+        assert_eq!(wallpaper_from_content(content), "file:///tmp/desktop.png");
+    }
+
+    #[test]
+    fn button_layout_uses_kde_letters() {
+        assert_eq!(button_layout().split(':').count(), 2);
     }
 }

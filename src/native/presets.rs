@@ -4,7 +4,7 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 
 use crate::{
-    settings::Cinnamon,
+    settings::Plasma,
     storage::{Paths, read_json, stage_file, write_json},
     theme::{self, StudioConfig, TEMPLATES},
 };
@@ -17,7 +17,7 @@ pub fn ensure_initial_backup(paths: &Paths, state: &Value) -> Result<()> {
     let mut backup = snapshot(
         "initial-backup",
         "Ursprungszustand (Auto-Backup)",
-        "Automatisch beim ersten Start von Cinnamon Studio gesichert.",
+        "Automatisch beim ersten Start von Plasma Studio gesichert.",
         state,
         None,
     )?;
@@ -52,43 +52,30 @@ pub fn list(paths: &Paths) -> Value {
 fn builtins() -> Vec<Value> {
     [
         (
-            "builtin-glass-dock", "Obsidian Glass Dock",
-            "Schwebendes Glas-Panel über die volle Breite, 46 px Höhe, Pill-Indikator",
-            "#ff4d6d", "obsidian-floating-dock",
+            "builtin-compact-panel", "Kompaktes Panel",
+            "Panel unten, 36 px, intelligentes Ausblenden mit Blur",
+            "#3daee9", "plasma-breeze-dark",
             json!({
-                "panel": { "position": "bottom", "height": 46, "autohide": "false" },
-                "windows": { "buttonLayout": ":minimize,maximize,close", "centerNewWindows": true },
-                "effects": { "desktopEffects": true, "speed": 1 },
+                "panel": { "position": "bottom", "height": 36, "autohide": "intel", "alignment": "fill" },
+                "effects": { "blur": true },
             }),
         ),
         (
-            "builtin-macos-style", "macOS Dark Studio",
-            "Panel oben (32px), Fenster-Buttons links (Close/Min/Max), Nordic Glass",
+            "builtin-buttons-left", "Knöpfe links",
+            "Fensterknöpfe links, Panel oben (40 px), Nordic Akzent",
             "#88c0d0", "nordic-frost",
             json!({
-                "panel": { "position": "top", "height": 32, "autohide": "false" },
-                "windows": { "buttonLayout": "close,minimize,maximize:", "centerNewWindows": true },
-                "effects": { "desktopEffects": true, "speed": 1 },
-            }),
-        ),
-        (
-            "builtin-cyber-hud", "Cyber Neon HUD",
-            "Leuchtendes Cyan-Panel mit Auto-Hide (intelligent) & schnellen Animationen",
-            "#00e5ff", "cyber-neon-cyan",
-            json!({
-                "panel": { "position": "bottom", "height": 42, "autohide": "intel" },
-                "windows": { "buttonLayout": ":minimize,maximize,close", "centerNewWindows": false },
-                "effects": { "desktopEffects": true, "speed": 2 },
+                "panel": { "position": "top", "height": 40, "autohide": "false" },
+                "windows": { "buttonLayout": "XIA:" },
             }),
         ),
         (
             "builtin-minimal-focus", "Minimal Focus",
-            "Kompaktes 34px-Panel, keine Desktop-Icons, knackige Animationen",
-            "#35c470", "emerald-matte",
+            "Schlanke Leiste, Blur und Wackel-Effekt aus",
+            "#35c470", "emerald-focus",
             json!({
-                "panel": { "position": "bottom", "height": 34, "autohide": "false" },
-                "desktopIcons": { "show": false },
-                "effects": { "desktopEffects": true, "speed": 2 },
+                "panel": { "position": "bottom", "height": 32, "autohide": "false" },
+                "effects": { "blur": false, "wobbly": false },
             }),
         ),
     ].into_iter().map(|(id, name, description, accent, template, state)| {
@@ -139,8 +126,8 @@ fn snapshot(
     let mut legacy = state.clone();
     let panel = &state["panel"];
     legacy["panel"] = json!({
-        "position": panel["position"], "height": panel["height"], "autohide": panel["autohide"],
-        "hideDelay": panel["hideDelay"], "showDelay": panel["showDelay"],
+        "position": panel["position"], "height": panel["height"],
+        "autohide": panel["autohide"], "alignment": panel["alignment"],
     });
     Ok(json!({
         "schemaVersion": 2, "id": id, "name": name.trim(), "description": description.trim(),
@@ -174,7 +161,7 @@ pub fn create(paths: &Paths, name: &str, description: &str, state: &Value) -> Re
     );
     let studio = theme::list(paths)
         .into_iter()
-        .find(|t| state["themes"]["cinnamon"] == t.theme_name);
+        .find(|t| state["themes"]["colorScheme"] == t.theme_name);
     let id = slug(name);
     store_new(
         paths,
@@ -205,16 +192,15 @@ fn load(paths: &Paths, id: &str) -> Result<Value> {
     read_json(&paths.presets().join(file_name(id)?))
 }
 
-pub fn apply(paths: &Paths, cinnamon: &Cinnamon, id: &str) -> Result<Vec<String>> {
+pub fn apply(paths: &Paths, plasma: &Plasma, id: &str) -> Result<Vec<String>> {
     let payload = load(paths, id)?;
     validate(&payload)?;
-    let mut warnings = cinnamon.restore(&payload["fullState"], &payload["state"]);
-    gio::Settings::sync();
+    let mut warnings = plasma.restore(&payload["fullState"], &payload["state"]);
     if !payload["studioTheme"].is_null() {
         let apply_theme = || -> Result<()> {
             let config = serde_json::from_value(payload["studioTheme"].clone())?;
             let theme = theme::save(paths, config)?;
-            cinnamon.reload_theme(theme["themeName"].as_str())
+            plasma.reload_theme(theme["themeName"].as_str())
         };
         if let Err(err) = apply_theme() {
             warnings.push(format!("Studio-Theme: {err:#}"));
@@ -228,7 +214,7 @@ fn validate(value: &Value) -> Result<()> {
         ["state", "fullState", "studioTheme"]
             .into_iter()
             .any(|key| value[key].is_object()),
-        "Datei enthält kein gültiges Cinnamon-Studio-Preset."
+        "Datei enthält kein gültiges Plasma-Studio-Preset."
     );
     Ok(())
 }

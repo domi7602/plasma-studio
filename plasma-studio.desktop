@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Plasma Studio
+Comment=Theme- und Einstellungsstudio für KDE Plasma
+Exec=/home/dominik/Documents/GitHub/cinnamon-studio/run.sh
+Icon=/home/dominik/Documents/GitHub/cinnamon-studio/assets/icon.svg
+Terminal=false
+Type=Application
+Categories=Settings;DesktopSettings;Utility;
+Keywords=plasma;kde;theme;customize;panel;wallpaper;color-scheme;fonts;
+StartupWMClass=plasma-studio

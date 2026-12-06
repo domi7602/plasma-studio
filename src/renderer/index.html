@@ -7,7 +7,7 @@
     content="default-src 'self'; img-src 'self' studio-img: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none';"
   />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cinnamon Studio</title>
+  <title>Plasma Studio</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -19,17 +19,17 @@
       <div class="titlebar-left">
         <img src="../../assets/icon.svg" alt="" class="app-logo" />
         <div class="app-title-group">
-          <span class="app-title">Cinnamon Studio</span>
-          <span class="app-subtitle" id="sys-badge">Cinnamon · Lade Zustand…</span>
+          <span class="app-title">Plasma Studio</span>
+          <span class="app-subtitle" id="sys-badge">KDE Plasma · Lade Zustand…</span>
         </div>
       </div>
 
       <div class="titlebar-actions">
-        <button class="pill-btn subtle" id="btn-refresh" title="Cinnamon-Zustand neu einlesen">
+        <button class="pill-btn subtle" id="btn-refresh" title="Plasma-Zustand neu einlesen">
           <span class="icon">↻</span> Aktualisieren
         </button>
-        <button class="pill-btn subtle" id="btn-reload-theme" title="Cinnamon Shell-Theme live neu laden">
-          <span class="icon">✦</span> Shell neu laden
+        <button class="pill-btn subtle" id="btn-reload-theme" title="Aktiven Farbplan erneut anwenden">
+          <span class="icon">✦</span> Erscheinungsbild neu laden
         </button>
         <button class="pill-btn accent-outline" id="btn-quick-restore" title="Zum automatisch gespeicherten Ursprungszustand zurückkehren">
           <span class="icon">↺</span> Backup
@@ -52,12 +52,12 @@
           </button>
           <button class="nav-item" data-section="studio">
             <span class="nav-icon">✦</span>
-            <span class="nav-label">Live Theme-Studio</span>
-            <span class="nav-badge">CSS</span>
+            <span class="nav-label">Farbplan-Studio</span>
+            <span class="nav-badge">KDE</span>
           </button>
           <button class="nav-item" data-section="themes">
             <span class="nav-icon">◐</span>
-            <span class="nav-label">Themes & Schriften</span>
+            <span class="nav-label">Erscheinungsbild</span>
           </button>
           <button class="nav-item" data-section="panel">
             <span class="nav-icon">▭</span>
@@ -65,7 +65,7 @@
           </button>
           <button class="nav-item" data-section="effects">
             <span class="nav-icon">✧</span>
-            <span class="nav-label">Effekte & Desktop</span>
+            <span class="nav-label">Effekte</span>
           </button>
           <button class="nav-item" data-section="wallpapers">
             <span class="nav-icon">◫</span>
@@ -82,7 +82,7 @@
             <span class="pulse-dot"></span>
             <span id="sidebar-active-theme">—</span>
           </div>
-          <p class="sidebar-hint">Änderungen wirken direkt live in Cinnamon.</p>
+          <p class="sidebar-hint">Änderungen wirken direkt in KDE Plasma.</p>
         </div>
       </aside>
 
@@ -92,12 +92,12 @@
         <section class="section active" id="section-overview">
           <div class="section-header">
             <div>
-              <h1>Dein Cinnamon Desktop</h1>
-              <p class="muted">Interaktive Live-Vorschau deines aktuellen Setups – klicke auf das Startmenü oder teste direkt Presets.</p>
+              <h1>Dein Plasma Desktop</h1>
+              <p class="muted">Interaktive Vorschau deines aktuellen Setups – klicke auf das Startmenü oder probiere direkt Presets.</p>
             </div>
             <div class="header-actions">
               <button class="btn secondary" id="btn-toggle-preview-menu">Startmenü-Vorschau</button>
-              <button class="btn primary" data-jump="studio">Theme-Studio öffnen →</button>
+              <button class="btn primary" data-jump="studio">Farbplan-Studio öffnen →</button>
             </div>
           </div>
 
@@ -119,17 +119,17 @@
           </div>
         </section>
 
-        <!-- SECTION: LIVE THEME STUDIO -->
+        <!-- SECTION: FARBPLAN-STUDIO -->
         <section class="section" id="section-studio">
           <div class="section-header">
             <div>
-              <h1>Live Theme-Studio</h1>
-              <p class="muted">Designe dein eigenes Cinnamon-Shell-Theme mit Glas-Effekten, Floating-Dock, Akzentfarben & Live-CSS.</p>
+              <h1>Farbplan-Studio</h1>
+              <p class="muted">Erzeuge aus einer Akzentfarbe einen eigenen Plasma-Farbplan – auf Wunsch direkt live angewendet.</p>
             </div>
             <div class="header-actions">
-              <button class="btn ghost" id="btn-open-themes-dir">~/.themes öffnen</button>
-              <button class="btn secondary" id="btn-view-css">CSS ansehen</button>
-              <button class="btn primary" id="btn-apply-studio">✦ Live auf Cinnamon anwenden</button>
+              <button class="btn ghost" id="btn-open-themes-dir">Farbpläne-Ordner öffnen</button>
+              <button class="btn secondary" id="btn-view-css">Farbplan ansehen</button>
+              <button class="btn primary" id="btn-apply-studio">✦ Live auf Plasma anwenden</button>
             </div>
           </div>
 
@@ -156,7 +156,7 @@
                 </div>
 
                 <div class="studio-saved-wrap" id="studio-saved-wrap">
-                  <span class="eyebrow">Deine gespeicherten Studio-Themes</span>
+                  <span class="eyebrow">Deine gespeicherten Farbpläne</span>
                   <div class="saved-theme-pills" id="studio-saved-list"></div>
                 </div>
               </div>
@@ -168,160 +168,45 @@
                 <h3>Basis & Identität</h3>
                 <div class="form-grid two-col">
                   <label class="field">
-                    <span>Theme-Name</span>
-                    <input type="text" id="st-themeName" placeholder="Cinnamon-Studio-Custom" />
+                    <span>Farbplan-Name</span>
+                    <input type="text" id="st-themeName" placeholder="Plasma-Studio-Custom" />
                   </label>
                   <label class="field">
                     <span>Basis-Variante</span>
                     <select id="st-baseVariant">
-                      <option value="dark">Dunkel (Mint-Y-Dark Basis)</option>
-                      <option value="light">Hell (Mint-Y Basis)</option>
+                      <option value="dark">Dunkel (Breeze Dark Basis)</option>
+                      <option value="light">Hell (Breeze Light Basis)</option>
                     </select>
                   </label>
                 </div>
               </div>
 
               <div class="glass-card">
-                <h3>Farben & Akzent</h3>
+                <h3>Akzentfarbe</h3>
                 <div class="swatch-row" id="studio-accent-swatches"></div>
                 <div class="form-grid two-col">
                   <label class="color-field">
                     <span>Akzentfarbe</span>
                     <div class="color-input-wrap">
                       <input type="color" id="st-accentColor" />
-                      <code id="st-accentColor-val">#e82127</code>
-                    </div>
-                  </label>
-                  <label class="color-field">
-                    <span>Panel-Hintergrund</span>
-                    <div class="color-input-wrap">
-                      <input type="color" id="st-panelBg" />
-                      <code id="st-panelBg-val">#16161d</code>
-                    </div>
-                  </label>
-                  <label class="color-field">
-                    <span>Menü-Hintergrund</span>
-                    <div class="color-input-wrap">
-                      <input type="color" id="st-menuBg" />
-                      <code id="st-menuBg-val">#181820</code>
-                    </div>
-                  </label>
-                  <label class="color-field">
-                    <span>Textfarbe</span>
-                    <div class="color-input-wrap">
-                      <input type="color" id="st-panelText" />
-                      <code id="st-panelText-val">#f3f4f8</code>
+                      <code id="st-accentColor-val">#3daee9</code>
                     </div>
                   </label>
                 </div>
-              </div>
-
-              <div class="glass-card">
-                <h3>Panel-Geometrie & Glas</h3>
-                <div class="toggle-row">
-                  <div>
-                    <strong>Floating-Dock-Modus</strong>
-                    <p class="muted small">Hebt das Panel mit Abstand vom Bildschirmrand ab.</p>
-                  </div>
-                  <label class="switch">
-                    <input type="checkbox" id="st-panelFloating" />
-                    <span class="slider"></span>
-                  </label>
-                </div>
-                <div class="toggle-row">
-                  <div>
-                    <strong id="st-panelFullLength-label">Über die ganze Bildschirmkante</strong>
-                    <p class="muted small">Ohne Spalten und Rundungen an beiden Enden. Der Floating-Abstand bleibt.</p>
-                  </div>
-                  <label class="switch">
-                    <input type="checkbox" id="st-panelFullLength" aria-labelledby="st-panelFullLength-label" />
-                    <span class="slider"></span>
-                  </label>
-                </div>
-
-                <div class="range-grid">
-                  <label class="range-field">
-                    <div class="range-head"><span>Panel-Deckkraft</span><strong id="st-panelOpacity-val">84%</strong></div>
-                    <input type="range" id="st-panelOpacity" min="0.15" max="1" step="0.01" />
-                  </label>
-                  <label class="range-field">
-                    <div class="range-head"><span>Floating-Abstand</span><strong id="st-panelMargin-val">6 px</strong></div>
-                    <input type="range" id="st-panelMargin" min="0" max="20" step="1" />
-                  </label>
-                  <label class="range-field">
-                    <div class="range-head"><span>Ecken-Radius (Panel)</span><strong id="st-panelRadius-val">12 px</strong></div>
-                    <input type="range" id="st-panelRadius" min="0" max="26" step="1" />
-                  </label>
-                  <label class="range-field">
-                    <div class="range-head"><span>Menü-Deckkraft</span><strong id="st-menuOpacity-val">94%</strong></div>
-                    <input type="range" id="st-menuOpacity" min="0.4" max="1" step="0.01" />
-                  </label>
-                  <label class="range-field">
-                    <div class="range-head"><span>Ecken-Radius (Menü & OSD)</span><strong id="st-menuRadius-val">12 px</strong></div>
-                    <input type="range" id="st-menuRadius" min="0" max="26" step="1" />
-                  </label>
-                  <label class="range-field">
-                    <div class="range-head"><span>Glas-Kontur Deckkraft</span><strong id="st-panelBorderOpacity-val">12%</strong></div>
-                    <input type="range" id="st-panelBorderOpacity" min="0" max="0.6" step="0.02" />
-                  </label>
-                </div>
-
-                <div class="form-grid two-col" style="margin-top: 12px;">
-                  <label class="color-field">
-                    <span>Kontur-Farbe</span>
-                    <div class="color-input-wrap">
-                      <input type="color" id="st-panelBorderColor" />
-                      <code id="st-panelBorderColor-val">#ffffff</code>
-                    </div>
-                  </label>
-                  <div class="toggle-inline-stack">
-                    <label class="mini-check"><input type="checkbox" id="st-panelBorder" /> Glas-Rand aktiv</label>
-                    <label class="mini-check"><input type="checkbox" id="st-panelShadow" /> Tiefenschatten aktiv</label>
-                  </div>
-                </div>
-              </div>
-
-              <div class="glass-card">
-                <h3>Aktiver Fenster-Indikator</h3>
-                <div class="segmented-cards" id="st-indicator-group">
-                  <button class="seg-card" data-indicator="underline">
-                    <span class="seg-preview underline"></span>
-                    <strong>Unterstrich</strong>
-                    <span class="muted small">Klassisch & präzise</span>
-                  </button>
-                  <button class="seg-card" data-indicator="pill">
-                    <span class="seg-preview pill"></span>
-                    <strong>Glass Pill</strong>
-                    <span class="muted small">Modernes Highlight</span>
-                  </button>
-                  <button class="seg-card" data-indicator="glow">
-                    <span class="seg-preview glow"></span>
-                    <strong>Neon Glow</strong>
-                    <span class="muted small">Leuchtender Akzent</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="glass-card">
-                <h3>Eigenes Zusatz-CSS (Optional)</h3>
-                <p class="muted small">Wird direkt ans Ende deiner `cinnamon.css` angehängt.</p>
-                <textarea
-                  id="st-customCss"
-                  class="code-editor"
-                  rows="5"
-                  placeholder="/* Beispiel: .applet-label { font-weight: 600; } */"
-                ></textarea>
+                <p class="muted small" style="margin-top: 10px;">
+                  Die Akzentfarbe ersetzt das Breeze-Blau in Auswahl, Fokusrahmen und Hervorhebungen des Basis-Farbplans.
+                </p>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- SECTION: THEMES & FONTS -->
+        <!-- SECTION: ERSCHEINUNGSBILD -->
         <section class="section" id="section-themes">
           <div class="section-header">
             <div>
-              <h1>Themes, Icons & Schriften</h1>
-              <p class="muted">Wechsle Cinnamon-Shell, GTK-Anwendungen, Symbole, Cursor und Typografie in Echtzeit.</p>
+              <h1>Erscheinungsbild</h1>
+              <p class="muted">Wechsle Global Theme, Plasma-Stil, Farbplan, Fensterdekoration, Symbole, Cursor und Typografie.</p>
             </div>
             <div class="header-actions">
               <div class="search-box">
@@ -332,30 +217,27 @@
             </div>
           </div>
 
-          <div class="glass-card">
-            <div class="card-head">
-              <h3>Farbschema (Dark / Light Portal)</h3>
-              <div class="segmented" id="color-scheme-seg">
-                <button data-value="prefer-dark">Dunkel</button>
-                <button data-value="prefer-light">Hell</button>
-                <button data-value="default">System</button>
-              </div>
-            </div>
-          </div>
-
           <div class="tabs-bar" id="theme-tabs">
-            <button class="tab-btn active" data-tab="cinnamon">Cinnamon Shell <span class="count" id="count-cinnamon">0</span></button>
-            <button class="tab-btn" data-tab="gtk">GTK-Apps <span class="count" id="count-gtk">0</span></button>
+            <button class="tab-btn active" data-tab="global">Global Themes <span class="count" id="count-global">0</span></button>
+            <button class="tab-btn" data-tab="plasmaStyle">Plasma-Stil <span class="count" id="count-plasmaStyle">0</span></button>
+            <button class="tab-btn" data-tab="colorScheme">Farbpläne <span class="count" id="count-colorScheme">0</span></button>
+            <button class="tab-btn" data-tab="decoration">Fensterdekoration <span class="count" id="count-decoration">0</span></button>
             <button class="tab-btn" data-tab="icon">Symbole <span class="count" id="count-icon">0</span></button>
             <button class="tab-btn" data-tab="cursor">Mauszeiger <span class="count" id="count-cursor">0</span></button>
-            <button class="tab-btn" data-tab="fonts">Schriften & Skalierung</button>
+            <button class="tab-btn" data-tab="fonts">Schriften</button>
           </div>
 
-          <div class="tab-panel active" id="tab-cinnamon">
-            <div class="theme-grid" id="grid-cinnamon"></div>
+          <div class="tab-panel active" id="tab-global">
+            <div class="theme-grid" id="grid-global"></div>
           </div>
-          <div class="tab-panel" id="tab-gtk">
-            <div class="theme-grid" id="grid-gtk"></div>
+          <div class="tab-panel" id="tab-plasmaStyle">
+            <div class="theme-grid" id="grid-plasmaStyle"></div>
+          </div>
+          <div class="tab-panel" id="tab-colorScheme">
+            <div class="theme-grid" id="grid-colorScheme"></div>
+          </div>
+          <div class="tab-panel" id="tab-decoration">
+            <div class="theme-grid" id="grid-decoration"></div>
           </div>
           <div class="tab-panel" id="tab-icon">
             <div class="theme-grid" id="grid-icon"></div>
@@ -374,7 +256,7 @@
           </div>
           <div class="tab-panel" id="tab-fonts">
             <div class="glass-card">
-              <h3>Typografie & Textskalierung</h3>
+              <h3>Typografie</h3>
               <div class="form-grid two-col" id="fonts-form">
                 <label class="field">
                   <span>System-Schriftart (UI)</span>
@@ -391,18 +273,11 @@
                   </div>
                 </label>
                 <label class="field">
-                  <span>Desktop-Icons (Nemo)</span>
+                  <span>Desktop-Symbole</span>
                   <div class="font-picker-row">
                     <select id="font-desktop-family"></select>
                     <input type="number" id="font-desktop-size" min="7" max="24" />
                   </div>
-                </label>
-                <label class="range-field">
-                  <div class="range-head">
-                    <span>Text-Skalierungsfaktor</span>
-                    <strong id="text-scaling-val">1.00×</strong>
-                  </div>
-                  <input type="range" id="text-scaling-range" min="0.8" max="1.6" step="0.05" />
                 </label>
               </div>
             </div>
@@ -414,7 +289,7 @@
           <div class="section-header">
             <div>
               <h1>Panel & Fensterverhalten</h1>
-              <p class="muted">Positioniere dein Panel, wähle macOS- oder Windows-Buttons und optimiere Muffin.</p>
+              <p class="muted">Positioniere dein Panel, wähle die Fensterknöpfe und passe KWin an.</p>
             </div>
           </div>
 
@@ -430,16 +305,8 @@
 
               <div class="range-grid single" style="margin-top: 16px;">
                 <label class="range-field">
-                  <div class="range-head"><span>Panel-Höhe</span><strong id="panel-height-val">40 px</strong></div>
-                  <input type="range" id="panel-height-range" min="24" max="68" step="2" />
-                </label>
-                <label class="range-field">
-                  <div class="range-head"><span>Einblend-Verzögerung</span><strong id="panel-show-delay-val">0 ms</strong></div>
-                  <input type="range" id="panel-show-delay" min="0" max="1500" step="50" />
-                </label>
-                <label class="range-field">
-                  <div class="range-head"><span>Ausblend-Verzögerung</span><strong id="panel-hide-delay-val">0 ms</strong></div>
-                  <input type="range" id="panel-hide-delay" min="0" max="1500" step="50" />
+                  <div class="range-head"><span>Panel-Höhe</span><strong id="panel-height-val">44 px</strong></div>
+                  <input type="range" id="panel-height-range" min="24" max="96" step="2" />
                 </label>
               </div>
 
@@ -447,70 +314,45 @@
                 <span>Automatisches Ausblenden</span>
                 <div class="segmented" id="panel-autohide-seg">
                   <button data-value="false">Immer sichtbar</button>
-                  <button data-value="intel">Intelligent</button>
                   <button data-value="true">Auto-Hide</button>
+                  <button data-value="intel">Dock (Fenster ausweichen)</button>
                 </div>
               </div>
 
-              <div class="toggle-row" style="margin-top: 14px;">
-                <div>
-                  <strong>Panel-Bearbeitungsmodus</strong>
-                  <p class="muted small">Ermöglicht direktes Verschieben von Applets im Cinnamon-Panel</p>
+              <div class="field" style="margin-top: 14px;">
+                <span>Ausrichtung</span>
+                <div class="segmented" id="panel-align-seg">
+                  <button data-value="fill">Volle Breite</button>
+                  <button data-value="left">Links</button>
+                  <button data-value="center">Mitte</button>
+                  <button data-value="right">Rechts</button>
                 </div>
-                <label class="switch">
-                  <input type="checkbox" id="toggle-panel-edit" />
-                  <span class="slider"></span>
-                </label>
               </div>
             </div>
 
             <div class="glass-card">
               <h3>Fenster-Titelleiste & Buttons</h3>
               <div class="layout-cards" id="button-layout-cards">
-                <button class="layout-card" data-layout=":minimize,maximize,close">
+                <button class="layout-card" data-layout=":IAX">
                   <div class="mini-titlebar right"><span>Fenster</span><div class="dots"><i></i><i></i><i class="red"></i></div></div>
                   <strong>Standard (Rechts)</strong>
                 </button>
-                <button class="layout-card" data-layout="close,minimize,maximize:">
+                <button class="layout-card" data-layout="XIA:">
                   <div class="mini-titlebar left"><div class="dots"><i class="red"></i><i class="yel"></i><i class="grn"></i></div><span>Fenster</span></div>
                   <strong>macOS (Links)</strong>
                 </button>
-                <button class="layout-card" data-layout=":close">
+                <button class="layout-card" data-layout=":X">
                   <div class="mini-titlebar right"><span>Fenster</span><div class="dots"><i class="red"></i></div></div>
                   <strong>Minimal (Nur Schließen)</strong>
-                </button>
-                <button class="layout-card" data-layout="menu:minimize,maximize,close">
-                  <div class="mini-titlebar both"><div class="dots"><i></i></div><span>Fenster</span><div class="dots"><i></i><i></i><i class="red"></i></div></div>
-                  <strong>Klassisch + Menü</strong>
                 </button>
               </div>
 
               <div class="form-grid two-col" style="margin-top: 16px;">
                 <label class="field">
-                  <span>Doppelklick Titelleiste</span>
-                  <select id="win-dblclick">
-                    <option value="toggle-maximize">Maximieren umschalten</option>
-                    <option value="toggle-shade">Aufrollen</option>
-                    <option value="minimize">Minimieren</option>
-                    <option value="lower">In den Hintergrund</option>
-                    <option value="none">Keine Aktion</option>
-                  </select>
-                </label>
-                <label class="field">
-                  <span>Mittelklick Titelleiste</span>
-                  <select id="win-midclick">
-                    <option value="lower">In den Hintergrund</option>
-                    <option value="minimize">Minimieren</option>
-                    <option value="toggle-maximize">Maximieren</option>
-                    <option value="none">Keine Aktion</option>
-                  </select>
-                </label>
-                <label class="field">
                   <span>Fokus-Modus</span>
                   <select id="win-focus">
-                    <option value="click">Klick zum Fokussieren</option>
-                    <option value="sloppy">Maus folgt Fokus (Sloppy)</option>
-                    <option value="mouse">Strikt unter Maus</option>
+                    <option value="ClickToFocus">Klick zum Fokussieren</option>
+                    <option value="FocusFollowsMouse">Maus folgt Fokus</option>
                   </select>
                 </label>
                 <label class="field">
@@ -518,137 +360,78 @@
                   <input type="number" id="win-workspaces" min="1" max="12" />
                 </label>
               </div>
-
-              <div class="toggle-list" style="margin-top: 14px;">
-                <div class="toggle-row compact">
-                  <span>Neue Fenster automatisch zentrieren</span>
-                  <label class="switch"><input type="checkbox" id="muffin-center" /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row compact">
-                  <span>Rand-Kachelung (Edge Tiling / Snap)</span>
-                  <label class="switch"><input type="checkbox" id="muffin-tiling" /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row compact">
-                  <span>Vollbild-Unredirect (weniger Latenz bei Games)</span>
-                  <label class="switch"><input type="checkbox" id="muffin-unredirect" /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row compact">
-                  <span>Endlos-Wechsel zwischen Arbeitsflächen</span>
-                  <label class="switch"><input type="checkbox" id="muffin-cycle" /><span class="slider"></span></label>
-                </div>
-              </div>
+              <p class="muted small" style="margin-top: 12px;">
+                KDE-Fensterknopf-Codes: I = Minimieren, A = Maximieren, X = Schließen. Links und rechts werden durch einen Doppelpunkt getrennt.
+              </p>
             </div>
           </div>
         </section>
 
-        <!-- SECTION: EFFECTS, HOT CORNERS & DESKTOP -->
+        <!-- SECTION: EFFECTS -->
         <section class="section" id="section-effects">
           <div class="section-header">
             <div>
-              <h1>Effekte, Hot Corners & Desktop</h1>
-              <p class="muted">Steuere Animationen, aktive Bildschirmecken, Alt-Tab-Optik und Nemo-Desktopsymbole.</p>
+              <h1>Effekte</h1>
+              <p class="muted">Steuere KWin-Compositing, Fenstereffekte und die Alt-Tab-Optik.</p>
             </div>
           </div>
 
           <div class="two-col-cards">
             <div class="glass-card">
-              <h3>Animationen & Fensterwechsel</h3>
+              <h3>KWin-Effekte</h3>
               <div class="toggle-list">
                 <div class="toggle-row compact">
-                  <span>Desktop-Effekte aktiv</span>
-                  <label class="switch"><input type="checkbox" id="eff-desktop" /><span class="slider"></span></label>
+                  <span>Compositing aktiv</span>
+                  <label class="switch"><input type="checkbox" id="eff-compositing" /><span class="slider"></span></label>
                 </div>
                 <div class="toggle-row compact">
-                  <span>Effekte für Dialoge</span>
-                  <label class="switch"><input type="checkbox" id="eff-dialogs" /><span class="slider"></span></label>
+                  <span>Blur (Unschärfe hinter Fenstern)</span>
+                  <label class="switch"><input type="checkbox" id="eff-blur" /><span class="slider"></span></label>
                 </div>
                 <div class="toggle-row compact">
-                  <span>Effekte für Menüs</span>
-                  <label class="switch"><input type="checkbox" id="eff-menus" /><span class="slider"></span></label>
+                  <span>Wackelnde Fenster (Wobbly)</span>
+                  <label class="switch"><input type="checkbox" id="eff-wobbly" /><span class="slider"></span></label>
                 </div>
                 <div class="toggle-row compact">
-                  <span>GTK-Animationen & Overlay-Scrollbars</span>
-                  <label class="switch"><input type="checkbox" id="iface-animations" /><span class="slider"></span></label>
+                  <span>Magic Lamp (Minimieren)</span>
+                  <label class="switch"><input type="checkbox" id="eff-magiclamp" /><span class="slider"></span></label>
+                </div>
+                <div class="toggle-row compact">
+                  <span>Inaktive Fenster abdunkeln</span>
+                  <label class="switch"><input type="checkbox" id="eff-dim" /><span class="slider"></span></label>
+                </div>
+                <div class="toggle-row compact">
+                  <span>Gleitende Popups</span>
+                  <label class="switch"><input type="checkbox" id="eff-sliding" /><span class="slider"></span></label>
                 </div>
               </div>
-
-              <div class="field" style="margin-top: 16px;">
-                <span>Animationsgeschwindigkeit</span>
-                <div class="segmented" id="eff-speed-seg">
-                  <button data-value="0">Langsam</button>
-                  <button data-value="1">Normal</button>
-                  <button data-value="2">Schnell</button>
-                </div>
-              </div>
-
-              <label class="field" style="margin-top: 14px;">
-                <span>Alt+Tab Fensterwechsler</span>
-                <select id="eff-alttab">
-                  <option value="icons+thumbnails">Symbole + Vorschau</option>
-                  <option value="icons+preview">Symbole + Fenstervorschau</option>
-                  <option value="thumbnails">Nur Vorschauen</option>
-                  <option value="icons">Nur Symbole (kompakt)</option>
-                  <option value="coverflow">3D Coverflow</option>
-                  <option value="timeline">3D Timeline</option>
-                </select>
-              </label>
             </div>
 
             <div class="glass-card">
-              <h3>Desktop-Symbole (Nemo) & Uhr</h3>
-              <div class="toggle-list">
-                <div class="toggle-row compact">
-                  <strong>Desktop-Symbole anzeigen</strong>
-                  <label class="switch"><input type="checkbox" id="desk-show" /><span class="slider"></span></label>
+              <h3>Fensterwechsler</h3>
+              <label class="field">
+                <span>Alt+Tab Optik</span>
+                <select id="eff-alttab">
+                  <option value="Breeze">Breeze</option>
+                  <option value="Compact">Kompakt</option>
+                  <option value="Informative">Informativ</option>
+                  <option value="Small Icons">Kleine Symbole</option>
+                  <option value="Text Only">Nur Text</option>
+                  <option value="Thumbnail Grid">Vorschau-Raster</option>
+                  <option value="Thumbnails">Fenstervorschauen</option>
+                </select>
+              </label>
+              <div class="toggle-row" style="margin-top: 18px;">
+                <div>
+                  <strong>Ein-Klick-Öffnen</strong>
+                  <p class="muted small">Dateien und Ordner mit einem einzelnen Klick öffnen.</p>
                 </div>
-                <div class="toggle-row compact">
-                  <span>Computer</span>
-                  <label class="switch"><input type="checkbox" id="desk-computer" /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row compact">
-                  <span>Persönlicher Ordner</span>
-                  <label class="switch"><input type="checkbox" id="desk-home" /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row compact">
-                  <span>Papierkorb</span>
-                  <label class="switch"><input type="checkbox" id="desk-trash" /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row compact">
-                  <span>Eingehängte Laufwerke</span>
-                  <label class="switch"><input type="checkbox" id="desk-volumes" /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row compact">
-                  <span>Netzwerk</span>
-                  <label class="switch"><input type="checkbox" id="desk-network" /><span class="slider"></span></label>
-                </div>
-              </div>
-
-              <hr class="divider" />
-              <div class="toggle-list">
-                <div class="toggle-row compact">
-                  <span>24-Stunden-Format</span>
-                  <label class="switch"><input type="checkbox" id="clock-24h" /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row compact">
-                  <span>Datum in der System-Uhr</span>
-                  <label class="switch"><input type="checkbox" id="clock-date" /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row compact">
-                  <span>Sekunden anzeigen</span>
-                  <label class="switch"><input type="checkbox" id="clock-seconds" /><span class="slider"></span></label>
-                </div>
+                <label class="switch">
+                  <input type="checkbox" id="iface-singleclick" />
+                  <span class="slider"></span>
+                </label>
               </div>
             </div>
-          </div>
-
-          <div class="glass-card" style="margin-top: 16px;">
-            <div class="card-head">
-              <div>
-                <h3>Aktive Ecken (Hot Corners)</h3>
-                <p class="muted small">Löse Expo, Fensterübersicht (Scale) oder Desktop-Anzeige aus, sobald die Maus eine Ecke berührt.</p>
-              </div>
-            </div>
-            <div class="hotcorners-grid" id="hotcorners-grid"></div>
           </div>
         </section>
 
@@ -657,7 +440,7 @@
           <div class="section-header">
             <div>
               <h1>Wallpaper-Galerie</h1>
-              <p class="muted">Durchsuche Linux-Mint-Hintergründe oder eigene Bilderordner und setze sie direkt mit einem Klick.</p>
+              <p class="muted">Durchsuche KDE-Hintergründe und eigene Bilderordner und setze sie direkt mit einem Klick.</p>
             </div>
             <div class="header-actions">
               <button class="btn secondary" id="btn-wp-pick-file">Bilddatei wählen</button>
@@ -670,23 +453,6 @@
               <span class="search-icon">⌕</span>
               <input type="search" id="wp-search" placeholder="Wallpaper suchen…" />
             </div>
-            <div class="wp-option-group">
-              <label class="inline-field">
-                <span>Anpassung</span>
-                <select id="wp-options">
-                  <option value="zoom">Zoom (Ausfüllen)</option>
-                  <option value="stretched">Gestreckt</option>
-                  <option value="scaled">Skaliert</option>
-                  <option value="centered">Zentriert</option>
-                  <option value="spanned">Über Monitore</option>
-                  <option value="wallpaper">Gekachelt</option>
-                </select>
-              </label>
-              <label class="inline-field">
-                <span>Fallback-Farbe</span>
-                <input type="color" id="wp-primary-color" />
-              </label>
-            </div>
           </div>
 
           <div class="filter-pills" id="wp-groups"></div>
@@ -698,7 +464,7 @@
           <div class="section-header">
             <div>
               <h1>Profile & Snapshots</h1>
-              <p class="muted">Sichere dein komplettes Cinnamon-Setup als 1-Klick-Snapshot oder wechsle sofort zwischen Stilen.</p>
+              <p class="muted">Sichere dein komplettes Plasma-Setup als 1-Klick-Snapshot oder wechsle sofort zwischen Stilen.</p>
             </div>
             <div class="header-actions">
               <button class="btn secondary" id="btn-import-preset">JSON importieren</button>
@@ -709,7 +475,7 @@
             <div>
               <span class="badge-green">Sicherheitsnetz aktiv</span>
               <h3>Ursprungszustand (Auto-Backup)</h3>
-              <p class="muted small" id="backup-meta">Automatisch beim ersten Start von Cinnamon Studio gesichert.</p>
+              <p class="muted small" id="backup-meta">Automatisch beim ersten Start von Plasma Studio gesichert.</p>
             </div>
             <button class="btn accent-outline" id="btn-restore-initial">↺ Ursprungszustand wiederherstellen</button>
           </div>
@@ -717,7 +483,7 @@
           <div class="glass-card snapshot-create-card">
             <h3>Aktuelles Setup als Snapshot speichern</h3>
             <div class="snapshot-form">
-              <input type="text" id="snap-name" placeholder="z. B. Abend-Setup Rot oder Gaming Minimal" />
+              <input type="text" id="snap-name" placeholder="z. B. Abend-Setup oder Gaming Minimal" />
               <input type="text" id="snap-desc" placeholder="Kurze Beschreibung (optional)" />
               <button class="btn primary" id="btn-create-snapshot">+ Snapshot sichern</button>
             </div>
@@ -733,11 +499,11 @@
     </div>
   </div>
 
-  <!-- CSS Preview Modal -->
+  <!-- Farbplan Preview Modal -->
   <div class="modal-backdrop hidden" id="css-modal">
     <div class="modal-card glass-card">
       <div class="card-head">
-        <h3>Generiertes Cinnamon-CSS (Auszug & Overrides)</h3>
+        <h3>Generierter Plasma-Farbplan</h3>
         <div class="header-actions">
           <button class="btn secondary" id="btn-copy-css">Kopieren</button>
           <button class="btn ghost" id="btn-close-css">Schließen</button>

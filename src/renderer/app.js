@@ -1,20 +1,13 @@
 (() => {
-  const api = window.cinnamonStudio;
+  const api = window.plasmaStudio;
 
   const ACCENT_SWATCHES = [
-    '#e82127', '#ff4d6d', '#f59e0b', '#35c470',
-    '#14b8a6', '#00e5ff', '#3b82f6', '#8b5cf6', '#ec4899',
-  ];
-
-  const HOTCORNER_LABELS = [
-    'Oben links',
-    'Oben rechts',
-    'Unten links',
-    'Unten rechts',
+    '#3daee9', '#88c0d0', '#35c470', '#e82127', '#ff7139',
+    '#8c5dd9', '#ec4899', '#e5c07b', '#14b8a6',
   ];
 
   const appState = {
-    cinnamon: null,
+    desktop: null,
     catalogs: null,
     sysInfo: null,
     studioTemplates: [],
@@ -23,7 +16,7 @@
     presets: { initialBackup: null, userPresets: [], builtinPresets: [] },
     wallpapers: { items: [], customDirs: [], loaded: false },
     activeSection: 'overview',
-    activeThemeTab: 'cinnamon',
+    activeThemeTab: 'global',
     themeSearch: '',
     wpSearch: '',
     wpGroup: 'Alle',
@@ -37,10 +30,10 @@
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
   function hexToRgbTuple(hex) {
-    const clean = String(hex || '#e82127').replace('#', '');
+    const clean = String(hex || '#3daee9').replace('#', '');
     const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean.padEnd(6, '0').slice(0, 6);
     const n = parseInt(full, 16);
-    if (Number.isNaN(n)) return [232, 33, 39];
+    if (Number.isNaN(n)) return [61, 174, 233];
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 
@@ -89,14 +82,14 @@
 
   function showWarnings(warnings) {
     if (!warnings?.length) return;
-    console.warn('Cinnamon Studio: Preset teilweise angewendet', warnings);
+    console.warn('Plasma Studio: Preset teilweise angewendet', warnings);
     const preview = warnings.slice(0, 2).join(' · ');
     const more = warnings.length > 2 ? ` (+${warnings.length - 2} weitere)` : '';
     toast(`Teilweise angewendet: ${preview}${more}`, true);
   }
 
   function parsePangoFont(fontStr) {
-    const parts = String(fontStr || 'Ubuntu 10').trim().split(/\s+/);
+    const parts = String(fontStr || 'Noto Sans 10').trim().split(/\s+/);
     const last = parts[parts.length - 1];
     const size = /^\d+(\.\d+)?$/.test(last) ? Number(last) : 10;
     const familyAndStyle = /^\d+(\.\d+)?$/.test(last) ? parts.slice(0, -1).join(' ') : parts.join(' ');
@@ -107,7 +100,7 @@
       styles.unshift(famParts.pop());
     }
     return {
-      family: famParts.join(' ') || 'Ubuntu',
+      family: famParts.join(' ') || 'Noto Sans',
       style: styles.join(' '),
       size: Math.round(size),
     };
@@ -127,7 +120,7 @@
 
   async function applySettingLive(key, value, successMsg) {
     try {
-      appState.cinnamon = await api.setSetting(key, value);
+      appState.desktop = await api.setSetting(key, value);
       refreshUI();
       if (successMsg) toast(successMsg);
     } catch (err) {
@@ -135,157 +128,99 @@
     }
   }
 
+  function schemeMeta(name) {
+    return appState.catalogs?.colorSchemes?.find((t) => t.name === name);
+  }
+
+  function currentAccent() {
+    if (appState.activeSection === 'studio' && appState.studioConfig) {
+      return appState.studioConfig.accentColor;
+    }
+    return schemeMeta(appState.desktop?.themes?.colorScheme)?.accent || '#3daee9';
+  }
+
   // --- Interactive Desktop Preview Renderer ---
   function renderDesktopStage(container, { useStudioDraft = false, showMenu = true, showNotif = false } = {}) {
-    if (!container || !appState.cinnamon) return;
-    const st = appState.cinnamon;
+    if (!container || !appState.desktop) return;
+    const st = appState.desktop;
     const panel = st.panel;
 
-    // Resolve visual style from either Studio Draft or currently active Cinnamon theme
-    let styleCfg;
-    if (useStudioDraft && appState.studioConfig) {
-      styleCfg = appState.studioConfig;
-    } else {
-      const activeStudio = appState.savedStudioThemes.find((t) => t.themeName === st.themes.cinnamon);
-      if (activeStudio) {
-        styleCfg = activeStudio;
-      } else {
-        const themeMeta = appState.catalogs?.cinnamonThemes?.find((t) => t.name === st.themes.cinnamon);
-        const isDark = themeMeta ? themeMeta.isDark : true;
-        styleCfg = {
-          accentColor: themeMeta?.accent || '#e82127',
-          panelBg: isDark ? '#1d1d21' : '#e6e8ef',
-          panelOpacity: 0.94,
-          panelText: isDark ? '#eef1f8' : '#1b1f29',
-          panelFloating: false,
-          panelMargin: 0,
-          panelRadius: 0,
-          panelBorder: true,
-          panelBorderColor: isDark ? '#ffffff' : '#000000',
-          panelBorderOpacity: 0.1,
-          panelShadow: true,
-          menuBg: isDark ? '#222226' : '#f4f5f8',
-          menuOpacity: 0.96,
-          menuRadius: 8,
-          activeIndicator: 'underline',
-          baseVariant: isDark ? 'dark' : 'light',
-        };
-      }
-    }
+    const draft = useStudioDraft ? appState.studioConfig : null;
+    const accent = draft?.accentColor || schemeMeta(st.themes.colorScheme)?.accent || '#3daee9';
+    const isDark = draft ? draft.baseVariant !== 'light' : (schemeMeta(st.themes.colorScheme)?.isDark ?? true);
+    const panelBg = isDark ? '#1b1e20' : '#eff0f1';
+    const panelText = isDark ? '#eff0f1' : '#232629';
+    const menuBg = isDark ? '#202326' : '#fcfcfc';
 
     const wpPath = fileUriToPath(st.background.pictureUri);
-    const nativeSize = ['centered', 'wallpaper'].includes(st.background.pictureOptions);
-    const wpUrl = wpPath && api.desktopPreviewUrl && !nativeSize
-      ? api.desktopPreviewUrl(wpPath)
-      : toStudioImgUrl(wpPath);
-    container.style.backgroundColor = st.background.primaryColor || '#121520';
+    const wpUrl = wpPath ? api.desktopPreviewUrl(wpPath) : '';
+    container.style.backgroundColor = isDark ? '#12181d' : '#d7dde3';
     container.style.backgroundImage = wpUrl ? `url("${wpUrl}")` : 'none';
-
-    const bgSizeMap = {
-      zoom: 'cover',
-      stretched: '100% 100%',
-      scaled: 'contain',
-      centered: 'auto',
-      spanned: 'cover',
-      wallpaper: 'auto',
-    };
-    container.style.backgroundSize = bgSizeMap[st.background.pictureOptions] || 'cover';
-    container.style.backgroundRepeat = st.background.pictureOptions === 'wallpaper' ? 'repeat' : 'no-repeat';
+    container.style.backgroundSize = 'cover';
+    container.style.backgroundRepeat = 'no-repeat';
 
     const pos = panel.position || 'bottom';
     const isVertical = pos === 'left' || pos === 'right';
-    const scaledPanelSize = Math.max(22, Math.min(48, Math.round((panel.height || 40) * 0.72)));
-    const margin = styleCfg.panelFloating ? Math.round((styleCfg.panelMargin ?? 6) * 0.85) : 0;
-    const radius = styleCfg.panelFloating ? Math.min(18, Math.round((styleCfg.panelRadius ?? 10) * 0.85)) : 0;
-    const endMargin = styleCfg.panelFullLength ? 0 : margin;
-    const panelMargin = isVertical ? `${endMargin}px ${margin}px` : `${margin}px ${endMargin}px`;
+    const scaledPanelSize = Math.max(22, Math.min(48, Math.round((panel.height || 44) * 0.7)));
 
     const panelStyles = [
-      `background: ${rgbaStr(styleCfg.panelBg, styleCfg.panelOpacity)}`,
-      `color: ${styleCfg.panelText}`,
+      `background: ${rgbaStr(panelBg, 0.94)}`,
+      `color: ${panelText}`,
       isVertical ? `width: ${scaledPanelSize}px` : `height: ${scaledPanelSize}px`,
-      styleCfg.panelFloating ? `margin: ${panelMargin}` : '',
-      styleCfg.panelFloating ? `border-radius: ${styleCfg.panelFullLength ? 0 : radius}px` : '',
-      styleCfg.panelBorder
-        ? `border: 1px solid ${rgbaStr(styleCfg.panelBorderColor, styleCfg.panelBorderOpacity)}`
-        : 'border: none',
-      styleCfg.panelShadow ? 'box-shadow: 0 6px 18px rgba(0,0,0,0.45)' : 'box-shadow: none',
-    ]
-      .filter(Boolean)
-      .join(';');
+      'box-shadow: 0 -2px 12px rgba(0,0,0,0.35)',
+    ].join(';');
 
-    const activeBtnStyle = (() => {
-      if (styleCfg.activeIndicator === 'pill') {
-        return `background:${rgbaStr(styleCfg.accentColor, 0.28)};border:1px solid ${rgbaStr(styleCfg.accentColor, 0.75)};border-radius:${Math.max(5, Math.min(10, radius))}px;`;
-      }
-      if (styleCfg.activeIndicator === 'glow') {
-        return `background:${rgbaStr(styleCfg.accentColor, 0.25)};border-bottom:2px solid ${styleCfg.accentColor};box-shadow:0 0 10px ${rgbaStr(styleCfg.accentColor, 0.65)};border-radius:6px;`;
-      }
-      return `background:${rgbaStr(styleCfg.accentColor, 0.14)};border-bottom:2px solid ${styleCfg.accentColor};border-radius:4px;`;
-    })();
+    const activeBtnStyle = `background:${rgbaStr(accent, 0.25)};border-bottom:2px solid ${accent};border-radius:4px;`;
 
-    const isLeftButtons = String(st.windows.buttonLayout || '').startsWith('close');
-    const isLightWindow = styleCfg.baseVariant === 'light' || st.themes.colorScheme === 'prefer-light';
+    const layout = String(st.windows.buttonLayout || ':IAX');
+    const [leftLetters, rightLetters] = layout.split(':');
+    const buttonHtml = (letters) =>
+      Array.from(letters || '')
+        .map((ch) => {
+          const cls = ch === 'X' ? 'close' : ch === 'I' ? 'min' : ch === 'A' ? 'max' : '';
+          return `<i class="${cls}"></i>`;
+        })
+        .join('');
 
-    // Desktop icons preview
-    const iconsHtml = st.desktopIcons.show
-      ? `<div class="stage-icons" style="${pos === 'left' ? `left:${scaledPanelSize + margin + 12}px` : ''};${pos === 'top' ? `top:${scaledPanelSize + margin + 12}px` : ''}">
-          ${st.desktopIcons.home ? '<div class="stage-icon"><div class="stage-icon-glyph">⌂</div><span>Home</span></div>' : ''}
-          ${st.desktopIcons.computer ? '<div class="stage-icon"><div class="stage-icon-glyph">▣</div><span>Computer</span></div>' : ''}
-          ${st.desktopIcons.volumes ? '<div class="stage-icon"><div class="stage-icon-glyph">⛁</div><span>SSD</span></div>' : ''}
-          ${st.desktopIcons.trash ? '<div class="stage-icon"><div class="stage-icon-glyph">⌫</div><span>Papierkorb</span></div>' : ''}
-        </div>`
-      : '';
-
-    // Menu popup positioning
     const menuPosStyle =
       pos === 'top'
-        ? `top:${scaledPanelSize + margin + 8}px;left:${endMargin + 10}px;`
+        ? `top:${scaledPanelSize + 8}px;left:10px;`
         : pos === 'right'
-        ? `bottom:12px;right:${scaledPanelSize + margin + 8}px;`
+        ? `bottom:12px;right:${scaledPanelSize + 8}px;`
         : pos === 'left'
-        ? `top:12px;left:${scaledPanelSize + margin + 8}px;`
-        : `bottom:${scaledPanelSize + margin + 8}px;left:${endMargin + 10}px;`;
+        ? `top:12px;left:${scaledPanelSize + 8}px;`
+        : `bottom:${scaledPanelSize + 8}px;left:10px;`;
 
     const menuHtml = showMenu
-      ? `<div class="stage-menu" style="${menuPosStyle}background:${rgbaStr(styleCfg.menuBg, styleCfg.menuOpacity)};color:${styleCfg.panelText};border-radius:${Math.min(18, styleCfg.menuRadius || 10)}px;border:1px solid ${rgbaStr(styleCfg.panelBorderColor, Math.max(0.1, styleCfg.panelBorderOpacity || 0.12))}">
-          <div class="stage-menu-search" style="border:1px solid ${styleCfg.accentColor}">⌕ Suchen…</div>
-          <div class="stage-menu-item active" style="background:${rgbaStr(styleCfg.accentColor, 0.36)}">✦ Cinnamon Studio</div>
-          <div class="stage-menu-item">▤ Dateien (Nemo)</div>
-          <div class="stage-menu-item">❯_ Terminal</div>
+      ? `<div class="stage-menu" style="${menuPosStyle}background:${rgbaStr(menuBg, 0.97)};color:${panelText};border-radius:10px;border:1px solid rgba(255,255,255,0.08)">
+          <div class="stage-menu-search" style="border:1px solid ${accent}">⌕ Suchen…</div>
+          <div class="stage-menu-item active" style="background:${rgbaStr(accent, 0.32)}">✦ Plasma Studio</div>
+          <div class="stage-menu-item">▤ Dolphin</div>
+          <div class="stage-menu-item">❯_ Konsole</div>
           <div class="stage-menu-item">⚙ Systemeinstellungen</div>
         </div>`
       : '';
 
     const notifHtml = showNotif
-      ? `<div class="stage-notif" style="${pos === 'top' ? `top:${scaledPanelSize + margin + 10}px` : ''};background:${rgbaStr(styleCfg.menuBg, styleCfg.menuOpacity)};color:${styleCfg.panelText};border-radius:${Math.min(18, styleCfg.menuRadius || 10)}px;border:1px solid ${rgbaStr(styleCfg.panelBorderColor, Math.max(0.1, styleCfg.panelBorderOpacity || 0.12))}">
+      ? `<div class="stage-notif" style="${pos === 'top' ? `top:${scaledPanelSize + 10}px` : ''};background:${rgbaStr(menuBg, 0.97)};color:${panelText};border-radius:10px;border:1px solid rgba(255,255,255,0.08)">
           <strong>Lautstärke</strong>
           <span style="opacity:0.75">Sony ULT WEAR · 72%</span>
-          <div class="stage-notif-bar"><div class="stage-notif-fill" style="background:${styleCfg.accentColor}"></div></div>
+          <div class="stage-notif-bar"><div class="stage-notif-fill" style="background:${accent}"></div></div>
         </div>`
       : '';
 
     const now = new Date();
-    const clockText = st.interface.clock24h
-      ? now.toLocaleTimeString('de-DE', {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: st.interface.clockSeconds ? '2-digit' : undefined,
-        })
-      : now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const clockText = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
     const windowHtml = `
-      <div class="stage-window${isLightWindow ? ' light' : ''}">
-        <div class="stage-win-header${isLeftButtons ? ' left-buttons' : ''}">
-          <span>Nemo — Home</span>
-          <div class="stage-win-btns">
-            ${isLeftButtons
-              ? '<i class="close"></i><i class="min"></i><i class="max"></i>'
-              : '<i class="min"></i><i class="max"></i><i class="close"></i>'}
-          </div>
+      <div class="stage-window${isDark ? '' : ' light'}">
+        <div class="stage-win-header">
+          ${leftLetters ? `<div class="stage-win-btns">${buttonHtml(leftLetters)}</div>` : ''}
+          <span>Dolphin — Startseite</span>
+          <div class="stage-win-btns">${buttonHtml(rightLetters)}</div>
         </div>
         <div class="stage-win-body">
-          <div class="stage-win-bar accent" style="background:${styleCfg.accentColor}"></div>
+          <div class="stage-win-bar accent" style="background:${accent}"></div>
           <div class="stage-win-bar"></div>
           <div class="stage-win-cards">
             <div class="stage-win-tile"></div>
@@ -297,14 +232,14 @@
     const panelHtml = `
       <div class="stage-panel pos-${pos}" style="${panelStyles}">
         <div class="stage-panel-group">
-          <div class="stage-panel-btn" data-stage-menu-toggle="1" style="background:${rgbaStr(styleCfg.accentColor, 0.25)};color:${styleCfg.panelText}">
-            <span style="color:${styleCfg.accentColor}">◈</span>${isVertical ? '' : ' Menü'}
+          <div class="stage-panel-btn" data-stage-menu-toggle="1" style="background:${rgbaStr(accent, 0.22)};color:${panelText}">
+            <span style="color:${accent}">◈</span>${isVertical ? '' : ' Anwendungen'}
           </div>
           <div class="stage-panel-btn" style="${activeBtnStyle}">
-            <span>✦</span>${isVertical ? '' : ' Studio'}
+            <span>✦</span>${isVertical ? '' : ' Plasma Studio'}
           </div>
           <div class="stage-panel-btn" style="opacity:0.75">
-            <span>▤</span>${isVertical ? '' : ' Nemo'}
+            <span>▤</span>${isVertical ? '' : ' Dolphin'}
           </div>
         </div>
         <div class="stage-panel-group">
@@ -312,7 +247,7 @@
         </div>
       </div>`;
 
-    container.innerHTML = `${iconsHtml}${windowHtml}${menuHtml}${notifHtml}${panelHtml}`;
+    container.innerHTML = `${windowHtml}${menuHtml}${notifHtml}${panelHtml}`;
 
     const menuToggle = container.querySelector('[data-stage-menu-toggle]');
     if (menuToggle && !useStudioDraft) {
@@ -325,7 +260,7 @@
 
   // --- Overview Section ---
   function renderOverview() {
-    const st = appState.cinnamon;
+    const st = appState.desktop;
     if (!st) return;
 
     renderDesktopStage($('#overview-stage'), {
@@ -335,8 +270,8 @@
     });
 
     const stats = [
-      { label: 'Cinnamon Shell', value: st.themes.cinnamon || 'Standard', jump: 'themes' },
-      { label: 'GTK & Icons', value: `${st.themes.gtk} · ${st.themes.icon}`, jump: 'themes' },
+      { label: 'Global Theme', value: st.themes.global || 'Standard', jump: 'themes' },
+      { label: 'Farbplan & Stil', value: `${st.themes.colorScheme} · ${st.themes.plasmaStyle}`, jump: 'themes' },
       { label: 'Panel', value: `${st.panel.position.toUpperCase()} · ${st.panel.height} px`, jump: 'panel' },
       { label: 'Fenster & Schrift', value: `${st.fonts.interface} · ${st.windows.numWorkspaces} WS`, jump: 'panel' },
     ];
@@ -356,7 +291,7 @@
         (p) => `
       <button class="quick-preset-card" data-apply-preset="${escapeHtml(p.id)}">
         <div class="quick-preset-top">
-          <span class="color-dot" style="background:${p.accent || '#e82127'};color:${p.accent || '#e82127'}"></span>
+          <span class="color-dot" style="background:${p.accent || '#3daee9'};color:${p.accent || '#3daee9'}"></span>
           <strong>${escapeHtml(p.name)}</strong>
         </div>
         <p class="muted small">${escapeHtml(p.description)}</p>
@@ -365,51 +300,15 @@
       .join('');
   }
 
-  // --- Live Theme Studio Section ---
+  // --- Farbplan-Studio ---
   function syncStudioInputsFromConfig() {
     const cfg = appState.studioConfig;
     if (!cfg) return;
 
     $('#st-themeName').value = cfg.themeName;
     $('#st-baseVariant').value = cfg.baseVariant;
-
-    const colorKeys = ['accentColor', 'panelBg', 'menuBg', 'panelText', 'panelBorderColor'];
-    for (const k of colorKeys) {
-      const inp = $(`#st-${k}`);
-      const val = $(`#st-${k}-val`);
-      if (inp) inp.value = cfg[k];
-      if (val) val.textContent = cfg[k];
-    }
-
-    $('#st-panelFloating').checked = Boolean(cfg.panelFloating);
-    $('#st-panelFullLength').checked = Boolean(cfg.panelFullLength);
-    $('#st-panelFullLength').disabled = !cfg.panelFloating;
-    $('#st-panelBorder').checked = Boolean(cfg.panelBorder);
-    $('#st-panelShadow').checked = Boolean(cfg.panelShadow);
-
-    $('#st-panelOpacity').value = cfg.panelOpacity;
-    $('#st-panelOpacity-val').textContent = `${Math.round(cfg.panelOpacity * 100)}%`;
-
-    $('#st-panelMargin').value = cfg.panelMargin;
-    $('#st-panelMargin-val').textContent = `${cfg.panelMargin} px`;
-
-    $('#st-panelRadius').value = cfg.panelRadius;
-    $('#st-panelRadius-val').textContent = `${cfg.panelRadius} px`;
-
-    $('#st-menuOpacity').value = cfg.menuOpacity;
-    $('#st-menuOpacity-val').textContent = `${Math.round(cfg.menuOpacity * 100)}%`;
-
-    $('#st-menuRadius').value = cfg.menuRadius;
-    $('#st-menuRadius-val').textContent = `${cfg.menuRadius} px`;
-
-    $('#st-panelBorderOpacity').value = cfg.panelBorderOpacity;
-    $('#st-panelBorderOpacity-val').textContent = `${Math.round(cfg.panelBorderOpacity * 100)}%`;
-
-    $('#st-customCss').value = cfg.customCss || '';
-
-    $$('#st-indicator-group .seg-card').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.indicator === cfg.activeIndicator);
-    });
+    $('#st-accentColor').value = cfg.accentColor;
+    $('#st-accentColor-val').textContent = cfg.accentColor;
 
     setAppAccent(cfg.accentColor);
     renderDesktopStage($('#studio-stage'), {
@@ -447,24 +346,20 @@
             <span class="color-dot" style="display:inline-block;width:8px;height:8px;margin-right:5px;background:${t.accentColor};color:${t.accentColor}"></span>
             ${escapeHtml(t.themeName)}
           </button>
-          <button class="del-x" data-del-studio="${escapeHtml(t.themeName)}" title="Studio-Theme löschen">✕</button>
+          <button class="del-x" data-del-studio="${escapeHtml(t.themeName)}" title="Farbplan löschen">✕</button>
         </div>`
         )
         .join('');
     }
   }
 
-  // --- Themes & Fonts Section ---
+  // --- Erscheinungsbild ---
   function renderThemesSection() {
-    const st = appState.cinnamon;
+    const st = appState.desktop;
     const cat = appState.catalogs;
     if (!st || !cat) return;
 
     const q = appState.themeSearch.trim().toLowerCase();
-
-    $$('#color-scheme-seg button').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.value === st.themes.colorScheme);
-    });
 
     const renderGrid = (items, activeName, settingKey, kind) => {
       const filtered = q ? items.filter((i) => i.name.toLowerCase().includes(q)) : items;
@@ -484,27 +379,30 @@
             <div class="theme-badges">
               ${item.isStudio ? '<span class="mini-tag studio">Studio</span>' : ''}
               ${item.isUser ? '<span class="mini-tag">Benutzer</span>' : '<span class="mini-tag">System</span>'}
-              ${kind !== 'icon' ? `<span class="mini-tag">${item.isDark ? 'Dunkel' : 'Hell'}</span>` : ''}
+              ${kind !== 'icon' && kind !== 'cursor' ? `<span class="mini-tag">${item.isDark ? 'Dunkel' : 'Hell'}</span>` : ''}
             </div>
           </button>`;
         })
         .join('');
     };
 
-    $('#count-cinnamon').textContent = cat.cinnamonThemes.length;
-    $('#count-gtk').textContent = cat.gtkThemes.length;
+    $('#count-global').textContent = cat.globalThemes.length;
+    $('#count-plasmaStyle').textContent = cat.plasmaStyles.length;
+    $('#count-colorScheme').textContent = cat.colorSchemes.length;
+    $('#count-decoration').textContent = cat.windowDecorations.length;
     $('#count-icon').textContent = cat.icons.length;
     $('#count-cursor').textContent = cat.cursors.length;
 
-    $('#grid-cinnamon').innerHTML = renderGrid(cat.cinnamonThemes, st.themes.cinnamon, 'themes.cinnamon', 'cinnamon');
-    $('#grid-gtk').innerHTML = renderGrid(cat.gtkThemes, st.themes.gtk, 'themes.gtk', 'gtk');
+    $('#grid-global').innerHTML = renderGrid(cat.globalThemes, st.themes.global, 'themes.global', 'global');
+    $('#grid-plasmaStyle').innerHTML = renderGrid(cat.plasmaStyles, st.themes.plasmaStyle, 'themes.plasmaStyle', 'plasmaStyle');
+    $('#grid-colorScheme').innerHTML = renderGrid(cat.colorSchemes, st.themes.colorScheme, 'themes.colorScheme', 'colorScheme');
+    $('#grid-decoration').innerHTML = renderGrid(cat.windowDecorations, st.themes.windowDecoration, 'themes.windowDecoration', 'decoration');
     $('#grid-icon').innerHTML = renderGrid(cat.icons, st.themes.icon, 'themes.icon', 'icon');
     $('#grid-cursor').innerHTML = renderGrid(cat.cursors, st.themes.cursor, 'themes.cursor', 'cursor');
 
     $('#cursor-size-range').value = st.themes.cursorSize;
     $('#cursor-size-val').textContent = `${st.themes.cursorSize} px`;
 
-    // Fonts
     const populateFontSelect = (selectEl, currentFontStr, sizeEl) => {
       const parsed = parsePangoFont(currentFontStr);
       if (selectEl.options.length === 0) {
@@ -525,14 +423,11 @@
     populateFontSelect($('#font-interface-family'), st.fonts.interface, $('#font-interface-size'));
     populateFontSelect($('#font-titlebar-family'), st.fonts.titlebar, $('#font-titlebar-size'));
     populateFontSelect($('#font-desktop-family'), st.fonts.desktop, $('#font-desktop-size'));
-
-    $('#text-scaling-range').value = st.fonts.textScaling;
-    $('#text-scaling-val').textContent = `${Number(st.fonts.textScaling).toFixed(2)}×`;
   }
 
-  // --- Panel & Windows Section ---
+  // --- Panel & Fenster ---
   function renderPanelSection() {
-    const st = appState.cinnamon;
+    const st = appState.desktop;
     if (!st) return;
 
     $$('#panel-pos-grid .pos-btn').forEach((btn) => {
@@ -542,94 +437,38 @@
     $('#panel-height-range').value = st.panel.height;
     $('#panel-height-val').textContent = `${st.panel.height} px`;
 
-    $('#panel-show-delay').value = st.panel.showDelay;
-    $('#panel-show-delay-val').textContent = `${st.panel.showDelay} ms`;
-
-    $('#panel-hide-delay').value = st.panel.hideDelay;
-    $('#panel-hide-delay-val').textContent = `${st.panel.hideDelay} ms`;
-
     $$('#panel-autohide-seg button').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.value === st.panel.autohide);
     });
 
-    $('#toggle-panel-edit').checked = Boolean(st.panel.editMode);
+    $$('#panel-align-seg button').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.value === st.panel.alignment);
+    });
 
     $$('#button-layout-cards .layout-card').forEach((card) => {
       card.classList.toggle('active', card.dataset.layout === st.windows.buttonLayout);
     });
 
-    $('#win-dblclick').value = st.windows.dblClickTitlebar;
-    $('#win-midclick').value = st.windows.midClickTitlebar;
     $('#win-focus').value = st.windows.focusMode;
     $('#win-workspaces').value = st.windows.numWorkspaces;
-
-    $('#muffin-center').checked = Boolean(st.windows.centerNewWindows);
-    $('#muffin-tiling').checked = Boolean(st.windows.edgeTiling);
-    $('#muffin-unredirect').checked = Boolean(st.windows.unredirectFullscreen);
-    $('#muffin-cycle').checked = Boolean(st.windows.workspaceCycle);
   }
 
-  // --- Effects, Hot Corners & Desktop Section ---
+  // --- Effekte ---
   function renderEffectsSection() {
-    const st = appState.cinnamon;
+    const st = appState.desktop;
     if (!st) return;
 
-    $('#eff-desktop').checked = Boolean(st.effects.desktopEffects);
-    $('#eff-dialogs').checked = Boolean(st.effects.dialogs);
-    $('#eff-menus').checked = Boolean(st.effects.menus);
-    $('#iface-animations').checked = Boolean(st.interface.enableAnimations);
-
-    $$('#eff-speed-seg button').forEach((btn) => {
-      btn.classList.toggle('active', Number(btn.dataset.value) === Number(st.effects.speed));
-    });
-
-    $('#eff-alttab').value = st.effects.alttabStyle;
-
-    // Desktop Icons & Clock
-    $('#desk-show').checked = Boolean(st.desktopIcons.show);
-    $('#desk-computer').checked = Boolean(st.desktopIcons.computer);
-    $('#desk-home').checked = Boolean(st.desktopIcons.home);
-    $('#desk-trash').checked = Boolean(st.desktopIcons.trash);
-    $('#desk-volumes').checked = Boolean(st.desktopIcons.volumes);
-    $('#desk-network').checked = Boolean(st.desktopIcons.network);
-
-    $('#clock-24h').checked = Boolean(st.interface.clock24h);
-    $('#clock-date').checked = Boolean(st.interface.clockDate);
-    $('#clock-seconds').checked = Boolean(st.interface.clockSeconds);
-
-    // Hot Corners
-    const corners = st.effects.hotcorners || [];
-    $('#hotcorners-grid').innerHTML = corners
-      .map(
-        (c, idx) => `
-      <div class="hotcorner-card${c.enabled ? ' enabled' : ''}" data-corner-idx="${idx}">
-        <div class="toggle-row">
-          <strong>${HOTCORNER_LABELS[idx]}</strong>
-          <label class="switch">
-            <input type="checkbox" data-hc-enabled="${idx}" ${c.enabled ? 'checked' : ''} />
-            <span class="slider"></span>
-          </label>
-        </div>
-        <div class="form-grid two-col">
-          <label class="field">
-            <span>Aktion</span>
-            <select data-hc-action="${idx}">
-              <option value="expo" ${c.action === 'expo' ? 'selected' : ''}>Arbeitsflächen (Expo)</option>
-              <option value="scale" ${c.action === 'scale' ? 'selected' : ''}>Alle Fenster (Scale)</option>
-              <option value="desktop" ${c.action === 'desktop' ? 'selected' : ''}>Desktop anzeigen</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Verzögerung (ms)</span>
-            <input type="number" min="0" max="1000" step="50" data-hc-delay="${idx}" value="${c.delay}" />
-          </label>
-        </div>
-      </div>`
-      )
-      .join('');
+    $('#eff-compositing').checked = Boolean(st.effects.compositing);
+    $('#eff-blur').checked = Boolean(st.effects.blur);
+    $('#eff-wobbly').checked = Boolean(st.effects.wobbly);
+    $('#eff-magiclamp').checked = Boolean(st.effects.magicLamp);
+    $('#eff-dim').checked = Boolean(st.effects.dimInactive);
+    $('#eff-sliding').checked = Boolean(st.effects.slidingPopups);
+    $('#eff-alttab').value = st.windows.altTabStyle;
+    $('#iface-singleclick').checked = Boolean(st.interface.singleClick);
   }
 
-  // --- Wallpapers Section ---
+  // --- Wallpapers ---
   async function ensureWallpapersLoaded() {
     if (appState.wallpapers.loading) return;
     if (appState.wallpapers.loaded) {
@@ -678,11 +517,8 @@
   }
 
   function renderWallpapersSection() {
-    const st = appState.cinnamon;
+    const st = appState.desktop;
     if (!st) return;
-
-    $('#wp-options').value = st.background.pictureOptions || 'zoom';
-    $('#wp-primary-color').value = st.background.primaryColor || '#000000';
 
     const items = appState.wallpapers.items || [];
     const groups = ['Alle', ...Array.from(new Set(items.map((i) => i.group)))];
@@ -728,7 +564,7 @@
       .join('');
   }
 
-  // --- Presets & Snapshots Section ---
+  // --- Presets & Snapshots ---
   function renderPresetsSection() {
     const { initialBackup, builtinPresets, userPresets } = appState.presets;
 
@@ -737,11 +573,11 @@
       const legacyNote = initialBackup.fullState
         ? ''
         : ' · Hinweis: Dieses Backup stammt von einer älteren Version und enthält nicht alle Einstellungen.';
-      $('#backup-meta').textContent = `Gesichert am ${dt} · Shell: ${initialBackup.state?.themes?.cinnamon || '—'}, GTK: ${initialBackup.state?.themes?.gtk || '—'}${legacyNote}`;
+      $('#backup-meta').textContent = `Gesichert am ${dt} · Global Theme: ${initialBackup.state?.themes?.global || '—'}, Farbplan: ${initialBackup.state?.themes?.colorScheme || '—'}${legacyNote}`;
     }
 
     const renderPresetCard = (p, isUser) => {
-      const accent = p.accent || p.studioTheme?.accentColor || '#e82127';
+      const accent = p.accent || p.studioTheme?.accentColor || '#3daee9';
       const dateStr = p.createdAt ? new Date(p.createdAt).toLocaleString('de-DE') : 'Kuratiertes Profil';
       return `
       <div class="preset-card">
@@ -750,7 +586,7 @@
             <span class="color-dot" style="background:${accent};color:${accent}"></span>
             <strong>${escapeHtml(p.name)}</strong>
           </div>
-          <p class="muted small" style="margin-top:4px">${escapeHtml(p.description || 'Komplettes Cinnamon-Setup')}</p>
+          <p class="muted small" style="margin-top:4px">${escapeHtml(p.description || 'Komplettes Plasma-Setup')}</p>
           <p class="muted small" style="margin-top:6px;opacity:0.7">${escapeHtml(dateStr)}</p>
         </div>
         <div class="preset-card-actions">
@@ -767,17 +603,16 @@
       : `<div class="glass-card"><p class="muted">Noch keine eigenen Snapshots gespeichert – lege oben deinen ersten an!</p></div>`;
   }
 
-  // --- Top-Level Sync ---
+  // --- Header & Sections ---
   function renderHeader() {
-    const st = appState.cinnamon;
+    const st = appState.desktop;
     if (!st) return;
-    const ver = appState.sysInfo?.cinnamonVersion || 'Cinnamon';
-    $('#sys-badge').textContent = `${ver} · ${st.themes.cinnamon || 'Standard'}`;
-    $('#sidebar-active-theme').textContent = st.themes.cinnamon || 'Standard';
+    const ver = appState.sysInfo?.desktopVersion || 'KDE Plasma';
+    $('#sys-badge').textContent = `${ver} · ${st.themes.global || 'Standard'}`;
+    $('#sidebar-active-theme').textContent = st.themes.global || 'Standard';
 
     if (appState.activeSection !== 'studio') {
-      const activeThemeMeta = appState.catalogs?.cinnamonThemes?.find((t) => t.name === st.themes.cinnamon);
-      if (activeThemeMeta?.accent) setAppAccent(activeThemeMeta.accent);
+      setAppAccent(currentAccent());
     }
   }
 
@@ -806,8 +641,6 @@
     dirtySections.delete(sectionId);
   }
 
-  // Any setting change only re-renders the section that is actually visible.
-  // Hidden sections are marked dirty and rendered when the user switches to them.
   function refreshUI() {
     markAllSectionsDirty();
     renderHeader();
@@ -834,21 +667,20 @@
 
   // --- Event Listeners ---
   function bindEvents() {
-    // Window controls
     $('#win-min').addEventListener('click', () => api.minimize());
     $('#win-max').addEventListener('click', () => api.toggleMaximize());
     $('#win-close').addEventListener('click', () => api.close());
 
     $('#btn-refresh').addEventListener('click', async () => {
-      appState.cinnamon = await api.getState();
+      appState.desktop = await api.getState();
       refreshUI();
-      toast('Cinnamon-Zustand aktualisiert.');
+      toast('Plasma-Zustand aktualisiert.');
     });
 
     $('#btn-reload-theme').addEventListener('click', async () => {
       try {
-        await api.reloadTheme(appState.cinnamon?.themes?.cinnamon);
-        toast('Cinnamon Shell-Theme live neu geladen.');
+        await api.reloadTheme(appState.desktop?.themes?.colorScheme);
+        toast('Farbplan live neu angewendet.');
       } catch (err) {
         toast(`Reload fehlgeschlagen: ${err.message}`, true);
       }
@@ -857,8 +689,8 @@
     const restoreInitial = async () => {
       try {
         const res = await api.applyPreset('initial-backup');
-        appState.cinnamon = res.state;
-        appState.catalogs.cinnamonThemes = res.cinnamonThemes;
+        appState.desktop = res.state;
+        if (res.colorSchemes) appState.catalogs.colorSchemes = res.colorSchemes;
         appState.savedStudioThemes = res.savedStudioThemes;
         refreshUI();
         toast('Ursprungszustand (Auto-Backup) wiederhergestellt!');
@@ -870,7 +702,6 @@
     $('#btn-quick-restore').addEventListener('click', restoreInitial);
     $('#btn-restore-initial').addEventListener('click', restoreInitial);
 
-    // Navigation & jump links
     $('#nav-list').addEventListener('click', (e) => {
       const btn = e.target.closest('.nav-item');
       if (btn) switchSection(btn.dataset.section);
@@ -878,9 +709,7 @@
 
     document.body.addEventListener('click', (e) => {
       const jump = e.target.closest('[data-jump]');
-      if (jump) {
-        switchSection(jump.dataset.jump);
-      }
+      if (jump) switchSection(jump.dataset.jump);
     });
 
     $('#btn-toggle-preview-menu').addEventListener('click', () => {
@@ -888,7 +717,6 @@
       renderOverview();
     });
 
-    // Studio preview checkboxes
     $('#studio-preview-menu').addEventListener('change', (e) => {
       appState.studioPreviewMenu = e.target.checked;
       syncStudioInputsFromConfig();
@@ -898,7 +726,6 @@
       syncStudioInputsFromConfig();
     });
 
-    // Studio text/select/color/range/toggle inputs
     $('#st-themeName').addEventListener('input', (e) => {
       appState.studioConfig.themeName = e.target.value;
     });
@@ -906,44 +733,15 @@
       appState.studioConfig.baseVariant = e.target.value;
       syncStudioInputsFromConfig();
     });
-
-    for (const key of ['accentColor', 'panelBg', 'menuBg', 'panelText', 'panelBorderColor']) {
-      $(`#st-${key}`).addEventListener('input', (e) => {
-        appState.studioConfig[key] = e.target.value;
-        syncStudioInputsFromConfig();
-      });
-    }
-
-    for (const key of ['panelOpacity', 'panelMargin', 'panelRadius', 'menuOpacity', 'menuRadius', 'panelBorderOpacity']) {
-      $(`#st-${key}`).addEventListener('input', (e) => {
-        appState.studioConfig[key] = Number(e.target.value);
-        if (key === 'menuRadius') appState.studioConfig.notificationRadius = Number(e.target.value);
-        syncStudioInputsFromConfig();
-      });
-    }
-
-    for (const key of ['panelFloating', 'panelFullLength', 'panelBorder', 'panelShadow']) {
-      $(`#st-${key}`).addEventListener('change', (e) => {
-        appState.studioConfig[key] = e.target.checked;
-        syncStudioInputsFromConfig();
-      });
-    }
-
-    $('#st-customCss').addEventListener('input', (e) => {
-      appState.studioConfig.customCss = e.target.value;
+    $('#st-accentColor').addEventListener('input', (e) => {
+      appState.studioConfig.accentColor = e.target.value;
+      syncStudioInputsFromConfig();
     });
 
     $('#studio-accent-swatches').addEventListener('click', (e) => {
       const sw = e.target.closest('[data-swatch]');
       if (!sw) return;
       appState.studioConfig.accentColor = sw.dataset.swatch;
-      syncStudioInputsFromConfig();
-    });
-
-    $('#st-indicator-group').addEventListener('click', (e) => {
-      const card = e.target.closest('[data-indicator]');
-      if (!card) return;
-      appState.studioConfig.activeIndicator = card.dataset.indicator;
       syncStudioInputsFromConfig();
     });
 
@@ -964,7 +762,7 @@
         if (found) {
           appState.studioConfig = { ...found };
           syncStudioInputsFromConfig();
-          toast(`Studio-Theme „${found.themeName}“ geladen.`);
+          toast(`Farbplan „${found.themeName}“ geladen.`);
         }
         return;
       }
@@ -972,10 +770,10 @@
       if (delBtn) {
         try {
           const res = await api.deleteStudioTheme(delBtn.dataset.delStudio);
-          appState.catalogs.cinnamonThemes = res.cinnamonThemes;
+          if (res.colorSchemes) appState.catalogs.colorSchemes = res.colorSchemes;
           appState.savedStudioThemes = res.savedStudioThemes;
           refreshUI();
-          toast(`Studio-Theme „${delBtn.dataset.delStudio}“ gelöscht.`);
+          toast(`Farbplan „${delBtn.dataset.delStudio}“ gelöscht.`);
         } catch (err) {
           toast(err.message, true);
         }
@@ -985,12 +783,12 @@
     $('#btn-apply-studio').addEventListener('click', async () => {
       try {
         const res = await api.applyStudioTheme(appState.studioConfig, true);
-        appState.cinnamon = res.state;
-        appState.catalogs.cinnamonThemes = res.cinnamonThemes;
+        appState.desktop = res.state;
+        if (res.colorSchemes) appState.catalogs.colorSchemes = res.colorSchemes;
         appState.savedStudioThemes = res.savedStudioThemes;
         appState.studioConfig = { ...res.result.config };
         refreshUI();
-        toast(`✦ Theme „${res.result.themeName}“ live auf Cinnamon angewendet!`);
+        toast(`✦ Farbplan „${res.result.themeName}“ live angewendet!`);
       } catch (err) {
         toast(`Anwenden fehlgeschlagen: ${err.message}`, true);
       }
@@ -999,10 +797,8 @@
     $('#btn-open-themes-dir').addEventListener('click', () => api.openThemesFolder());
 
     $('#btn-view-css').addEventListener('click', async () => {
-      const css = await api.previewStudioCss(appState.studioConfig);
-      const marker = '/* === CINNAMON STUDIO OVERRIDES === */';
-      const idx = css.indexOf(marker);
-      $('#css-preview-content').textContent = idx >= 0 ? css.slice(idx) : css;
+      const scheme = await api.previewStudioCss(appState.studioConfig);
+      $('#css-preview-content').textContent = scheme;
       $('#css-modal').classList.remove('hidden');
     });
     $('#btn-close-css').addEventListener('click', () => $('#css-modal').classList.add('hidden'));
@@ -1010,13 +806,13 @@
       if (e.target.id === 'css-modal') $('#css-modal').classList.add('hidden');
     });
     $('#btn-copy-css').addEventListener('click', async () => {
-      const css = $('#css-preview-content').textContent;
-      if (api.copyText) await api.copyText(css);
-      else await navigator.clipboard.writeText(css);
-      toast('CSS-Overrides in die Zwischenablage kopiert.');
+      const text = $('#css-preview-content').textContent;
+      if (api.copyText) await api.copyText(text);
+      else await navigator.clipboard.writeText(text);
+      toast('Farbplan in die Zwischenablage kopiert.');
     });
 
-    // Themes & Icons & Fonts
+    // Erscheinungsbild
     $('#theme-search').addEventListener('input', (e) => {
       appState.themeSearch = e.target.value;
       renderThemesSection();
@@ -1024,21 +820,11 @@
 
     $('#btn-rescan-themes').addEventListener('click', async () => {
       const res = await api.rescanThemes();
-      Object.assign(appState.catalogs, {
-        cinnamonThemes: res.cinnamonThemes,
-        gtkThemes: res.gtkThemes,
-        wmThemes: res.wmThemes,
-        icons: res.icons,
-        cursors: res.cursors,
-      });
-      appState.savedStudioThemes = res.savedStudioThemes;
+      const { savedStudioThemes, ...catalog } = res;
+      appState.catalogs = { ...appState.catalogs, ...catalog };
+      appState.savedStudioThemes = savedStudioThemes;
       refreshUI();
-      toast('Themes & Icons neu eingelesen.');
-    });
-
-    $('#color-scheme-seg').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-value]');
-      if (btn) applySettingLive('themes.colorScheme', btn.dataset.value, 'Farbschema aktualisiert.');
+      toast('Erscheinungsbild neu eingelesen.');
     });
 
     $('#theme-tabs').addEventListener('click', (e) => {
@@ -1076,14 +862,7 @@
     bindFontPair('#font-titlebar-family', '#font-titlebar-size', 'fonts.titlebar', 'Titelleiste');
     bindFontPair('#font-desktop-family', '#font-desktop-size', 'fonts.desktop', 'Desktop-Schrift');
 
-    $('#text-scaling-range').addEventListener('input', (e) => {
-      $('#text-scaling-val').textContent = `${Number(e.target.value).toFixed(2)}×`;
-    });
-    $('#text-scaling-range').addEventListener('change', (e) => {
-      applySettingLive('fonts.textScaling', Number(e.target.value), `Textskalierung: ${Number(e.target.value).toFixed(2)}×`);
-    });
-
-    // Panel & Windows
+    // Panel & Fenster
     $('#panel-pos-grid').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-pos]');
       if (btn) applySettingLive('panel.position', btn.dataset.pos, `Panel-Position: ${btn.dataset.pos}`);
@@ -1095,27 +874,14 @@
       debouncedHeight(Number(e.target.value));
     });
 
-    $('#panel-show-delay').addEventListener('input', (e) => {
-      $('#panel-show-delay-val').textContent = `${e.target.value} ms`;
-    });
-    $('#panel-show-delay').addEventListener('change', (e) => {
-      applySettingLive('panel.showDelay', Number(e.target.value));
-    });
-
-    $('#panel-hide-delay').addEventListener('input', (e) => {
-      $('#panel-hide-delay-val').textContent = `${e.target.value} ms`;
-    });
-    $('#panel-hide-delay').addEventListener('change', (e) => {
-      applySettingLive('panel.hideDelay', Number(e.target.value));
-    });
-
     $('#panel-autohide-seg').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-value]');
       if (btn) applySettingLive('panel.autohide', btn.dataset.value, 'Panel-Ausblendmodus aktualisiert.');
     });
 
-    $('#toggle-panel-edit').addEventListener('change', (e) => {
-      applySettingLive('panel.editMode', e.target.checked, e.target.checked ? 'Panel-Bearbeitungsmodus AN' : 'Panel-Bearbeitungsmodus AUS');
+    $('#panel-align-seg').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-value]');
+      if (btn) applySettingLive('panel.alignment', btn.dataset.value, 'Panel-Ausrichtung aktualisiert.');
     });
 
     $('#button-layout-cards').addEventListener('click', (e) => {
@@ -1123,61 +889,24 @@
       if (card) applySettingLive('windows.buttonLayout', card.dataset.layout, 'Fenster-Buttons aktualisiert.');
     });
 
-    $('#win-dblclick').addEventListener('change', (e) => applySettingLive('windows.dblClickTitlebar', e.target.value));
-    $('#win-midclick').addEventListener('change', (e) => applySettingLive('windows.midClickTitlebar', e.target.value));
     $('#win-focus').addEventListener('change', (e) => applySettingLive('windows.focusMode', e.target.value));
     $('#win-workspaces').addEventListener('change', (e) => applySettingLive('windows.numWorkspaces', Number(e.target.value), `Arbeitsflächen: ${e.target.value}`));
 
-    $('#muffin-center').addEventListener('change', (e) => applySettingLive('windows.centerNewWindows', e.target.checked));
-    $('#muffin-tiling').addEventListener('change', (e) => applySettingLive('windows.edgeTiling', e.target.checked));
-    $('#muffin-unredirect').addEventListener('change', (e) => applySettingLive('windows.unredirectFullscreen', e.target.checked));
-    $('#muffin-cycle').addEventListener('change', (e) => applySettingLive('windows.workspaceCycle', e.target.checked));
-
-    // Effects, Desktop Icons, Clock & Hot Corners
-    $('#eff-desktop').addEventListener('change', (e) => applySettingLive('effects.desktopEffects', e.target.checked));
-    $('#eff-dialogs').addEventListener('change', (e) => applySettingLive('effects.dialogs', e.target.checked));
-    $('#eff-menus').addEventListener('change', (e) => applySettingLive('effects.menus', e.target.checked));
-    $('#iface-animations').addEventListener('change', (e) => applySettingLive('interface.enableAnimations', e.target.checked));
-
-    $('#eff-speed-seg').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-value]');
-      if (btn) applySettingLive('effects.speed', Number(btn.dataset.value), 'Animationsgeschwindigkeit aktualisiert.');
-    });
-
-    $('#eff-alttab').addEventListener('change', (e) => applySettingLive('effects.alttabStyle', e.target.value, 'Alt+Tab-Stil aktualisiert.'));
-
-    $('#desk-show').addEventListener('change', (e) => applySettingLive('desktopIcons.show', e.target.checked));
-    $('#desk-computer').addEventListener('change', (e) => applySettingLive('desktopIcons.computer', e.target.checked));
-    $('#desk-home').addEventListener('change', (e) => applySettingLive('desktopIcons.home', e.target.checked));
-    $('#desk-trash').addEventListener('change', (e) => applySettingLive('desktopIcons.trash', e.target.checked));
-    $('#desk-volumes').addEventListener('change', (e) => applySettingLive('desktopIcons.volumes', e.target.checked));
-    $('#desk-network').addEventListener('change', (e) => applySettingLive('desktopIcons.network', e.target.checked));
-
-    $('#clock-24h').addEventListener('change', (e) => applySettingLive('interface.clock24h', e.target.checked));
-    $('#clock-date').addEventListener('change', (e) => applySettingLive('interface.clockDate', e.target.checked));
-    $('#clock-seconds').addEventListener('change', (e) => applySettingLive('interface.clockSeconds', e.target.checked));
-
-    $('#hotcorners-grid').addEventListener('change', (e) => {
-      const corners = appState.cinnamon.effects.hotcorners.map((c) => ({ ...c }));
-      if (e.target.dataset.hcEnabled !== undefined) {
-        corners[Number(e.target.dataset.hcEnabled)].enabled = e.target.checked;
-      } else if (e.target.dataset.hcAction !== undefined) {
-        corners[Number(e.target.dataset.hcAction)].action = e.target.value;
-      } else if (e.target.dataset.hcDelay !== undefined) {
-        corners[Number(e.target.dataset.hcDelay)].delay = Number(e.target.value) || 0;
-      } else {
-        return;
-      }
-      applySettingLive('effects.hotcorners', corners, 'Hot Corners aktualisiert.');
-    });
+    // Effekte
+    $('#eff-compositing').addEventListener('change', (e) => applySettingLive('effects.compositing', e.target.checked));
+    $('#eff-blur').addEventListener('change', (e) => applySettingLive('effects.blur', e.target.checked));
+    $('#eff-wobbly').addEventListener('change', (e) => applySettingLive('effects.wobbly', e.target.checked));
+    $('#eff-magiclamp').addEventListener('change', (e) => applySettingLive('effects.magicLamp', e.target.checked));
+    $('#eff-dim').addEventListener('change', (e) => applySettingLive('effects.dimInactive', e.target.checked));
+    $('#eff-sliding').addEventListener('change', (e) => applySettingLive('effects.slidingPopups', e.target.checked));
+    $('#eff-alttab').addEventListener('change', (e) => applySettingLive('windows.altTabStyle', e.target.value, 'Alt+Tab-Stil aktualisiert.'));
+    $('#iface-singleclick').addEventListener('change', (e) => applySettingLive('interface.singleClick', e.target.checked));
 
     // Wallpapers
     $('#wp-search').addEventListener('input', (e) => {
       appState.wpSearch = e.target.value;
       renderWallpapersSection();
     });
-    $('#wp-options').addEventListener('change', (e) => applySettingLive('background.pictureOptions', e.target.value, 'Wallpaper-Anpassung geändert.'));
-    $('#wp-primary-color').addEventListener('change', (e) => applySettingLive('background.primaryColor', e.target.value));
 
     $('#wp-groups').addEventListener('click', (e) => {
       const pill = e.target.closest('[data-wp-group]');
@@ -1204,22 +933,22 @@
     $('#btn-wp-pick-file').addEventListener('click', async () => {
       const nextState = await api.pickWallpaperImage();
       if (nextState) {
-        appState.cinnamon = nextState;
+        appState.desktop = nextState;
         refreshUI();
         toast('Eigenes Wallpaper gesetzt!');
       }
     });
 
-    // Presets & Snapshots (delegated on body so Overview quick presets work too)
+    // Presets
     document.body.addEventListener('click', async (e) => {
       const applyBtn = e.target.closest('[data-apply-preset]');
       if (applyBtn) {
         try {
           const res = await api.applyPreset(applyBtn.dataset.applyPreset);
-          appState.cinnamon = res.state;
-          appState.catalogs.cinnamonThemes = res.cinnamonThemes;
+          appState.desktop = res.state;
+          if (res.colorSchemes) appState.catalogs.colorSchemes = res.colorSchemes;
           appState.savedStudioThemes = res.savedStudioThemes;
-          const activeStudio = res.savedStudioThemes.find((t) => t.themeName === res.state.themes.cinnamon);
+          const activeStudio = res.savedStudioThemes.find((t) => t.themeName === res.state.themes.colorScheme);
           if (activeStudio) appState.studioConfig = { ...activeStudio };
           refreshUI();
           toast('Profil erfolgreich angewendet!');
@@ -1290,17 +1019,15 @@
         api.onWallpaperThumbsReady((data) => updateWallpaperThumbnails(data));
       }
       const data = await api.bootstrap();
-      appState.cinnamon = data.state;
+      appState.desktop = data.state;
       appState.catalogs = data.catalogs;
       appState.sysInfo = data.sysInfo;
       appState.studioTemplates = data.studio.templates;
       appState.savedStudioThemes = data.studio.savedThemes;
       appState.presets = data.presets;
 
-      const activeStudio = data.studio.savedThemes.find((t) => t.themeName === data.state.themes.cinnamon);
-      appState.studioConfig = activeStudio
-        ? { ...activeStudio }
-        : { ...data.studio.defaultConfig };
+      const activeStudio = data.studio.savedThemes.find((t) => t.themeName === data.state.themes.colorScheme);
+      appState.studioConfig = activeStudio ? { ...activeStudio } : { ...data.studio.defaultConfig };
 
       bindEvents();
       refreshUI();

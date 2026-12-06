@@ -78,25 +78,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
-name = "cinnamon-studio"
-version = "1.0.0"
-dependencies = [
- "anyhow",
- "futures-channel",
- "gdk-pixbuf",
- "gio",
- "glib",
- "gtk4",
- "regex",
- "serde",
- "serde_json",
- "sha1",
- "tempfile",
- "url",
- "webkit6",
-]
-
-[[package]]
 name = "cpufeatures"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -739,6 +720,25 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
+name = "plasma-studio"
+version = "1.0.0"
+dependencies = [
+ "anyhow",
+ "futures-channel",
+ "gdk-pixbuf",
+ "gio",
+ "glib",
+ "gtk4",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha1",
+ "tempfile",
+ "url",
+ "webkit6",
+]
 
 [[package]]
 name = "potential_utf"

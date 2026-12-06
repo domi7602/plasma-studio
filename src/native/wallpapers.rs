@@ -148,12 +148,8 @@ pub fn change_folder(paths: &Paths, dir: &Path, add: bool) -> Result<()> {
 pub fn list(paths: &Paths, images: &Images) -> Result<Value> {
     let external = custom_dirs(&config(paths)?);
     let mut items = Vec::new();
-    scan(
-        Path::new("/usr/share/backgrounds"),
-        "Linux Mint",
-        0,
-        &mut items,
-    );
+    scan(Path::new("/usr/share/wallpapers"), "KDE", 0, &mut items);
+    scan(Path::new("/usr/share/backgrounds"), "System", 0, &mut items);
     scan(&paths.home.join("Pictures"), "Bilder", 0, &mut items);
     for path in &external {
         let label = path
@@ -183,7 +179,7 @@ fn scan(dir: &Path, group: &str, depth: u8, out: &mut Vec<Wallpaper>) {
             continue;
         };
         let path = entry.path();
-        if kind.is_dir() && depth < 2 {
+        if kind.is_dir() && depth < 4 {
             scan(
                 &path,
                 if depth == 0 { filename } else { group },

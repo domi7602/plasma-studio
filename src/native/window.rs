@@ -19,22 +19,22 @@ const APP_URL: &str = "studio-app://local/src/renderer/index.html";
 type LastPress = Rc<RefCell<Option<gdk::Event>>>;
 
 pub fn run() -> glib::ExitCode {
-    glib::set_prgname(Some("cinnamon-studio"));
-    glib::set_application_name("Cinnamon Studio");
+    glib::set_prgname(Some("plasma-studio"));
+    glib::set_application_name("Plasma Studio");
 
     let inspect = std::env::args_os().any(|arg| arg == "--dev");
     let app = gtk::Application::builder()
-        .application_id("org.cinnamonstudio.App")
+        .application_id("org.plasmastudio.App")
         .build();
     app.connect_activate(move |app| {
         if let Some(window) = app.active_window() {
             window.present();
         } else if let Err(error) = open_window(app, inspect) {
-            eprintln!("Cinnamon Studio: {error:#}");
+            eprintln!("Plasma Studio: {error:#}");
             app.quit();
         }
     });
-    app.run_with_args(&["cinnamon-studio"])
+    app.run_with_args(&["plasma-studio"])
 }
 
 fn open_window(app: &gtk::Application, inspect: bool) -> Result<()> {
@@ -44,7 +44,7 @@ fn open_window(app: &gtk::Application, inspect: bool) -> Result<()> {
 
     let window = gtk::ApplicationWindow::builder()
         .application(app)
-        .title("Cinnamon Studio")
+        .title("Plasma Studio")
         .decorated(false)
         .default_width(1320)
         .default_height(860)
@@ -60,6 +60,7 @@ fn open_window(app: &gtk::Application, inspect: bool) -> Result<()> {
     register_bridge(&window, &content, backend, last_press)?;
     let settings = webkit6::Settings::builder()
         .enable_developer_extras(inspect)
+        .enable_write_console_messages_to_stdout(true)
         .build();
     let view = WebView::builder()
         .web_context(&context)
@@ -85,7 +86,7 @@ fn open_window(app: &gtk::Application, inspect: bool) -> Result<()> {
         !allowed
     });
     view.connect_load_failed(|_, _, uri, error| {
-        eprintln!("Cinnamon Studio: {uri} konnte nicht geladen werden: {error}");
+        eprintln!("Plasma Studio: {uri} konnte nicht geladen werden: {error}");
         false
     });
 
@@ -189,7 +190,7 @@ fn register_bridge(
 ) -> Result<()> {
     let window = window.downgrade();
     manager.connect_script_message_with_reply_received(
-        Some("cinnamonStudio"),
+        Some("plasmaStudio"),
         move |_, message, reply| {
             let command = serde_json::from_str::<Request>(&message.to_str());
             let (Ok(command), Some(context), Some(window)) =
@@ -216,7 +217,7 @@ fn register_bridge(
         },
     );
     ensure!(
-        manager.register_script_message_handler_with_reply("cinnamonStudio", None),
+        manager.register_script_message_handler_with_reply("plasmaStudio", None),
         "Die Oberfläche konnte nicht mit der App verbunden werden."
     );
     Ok(())
@@ -287,7 +288,7 @@ async fn dispatch(
             }
         }
         Request::ImportPreset => {
-            let chooser = dialog("Preset importieren", "Cinnamon Studio Preset", &["json"]);
+            let chooser = dialog("Preset importieren", "Plasma Studio Preset", &["json"]);
             let path = selected_file(chooser.open_future(Some(window)).await)?;
             match path {
                 Some(path) => {
@@ -299,7 +300,7 @@ async fn dispatch(
             }
         }
         Request::ExportPreset { id, suggested_name } => {
-            let chooser = dialog("Preset exportieren", "Cinnamon Studio Preset", &["json"]);
+            let chooser = dialog("Preset exportieren", "Plasma Studio Preset", &["json"]);
             let name = suggested_name
                 .as_deref()
                 .filter(|name| !name.is_empty())

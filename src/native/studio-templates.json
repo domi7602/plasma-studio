@@ -1,105 +1,42 @@
 [
   {
-    "id": "mint-glass-red",
-    "label": "Mint Glass Red",
-    "description": "Edles dunkles Glas-Panel mit Mint-Rotem Akzent & sanfter Kontur",
+    "id": "plasma-breeze-dark",
+    "label": "Breeze Dunkel",
+    "description": "Dunkle Basis mit blauem Akzent",
     "config": {
-      "themeName": "Cinnamon-Studio-MintGlass",
-      "panelBg": "#14141a",
-      "panelOpacity": 0.82,
-      "panelRadius": 10,
-      "menuBg": "#191922",
-      "activeIndicator": "underline"
-    }
-  },
-  {
-    "id": "obsidian-floating-dock",
-    "label": "Obsidian Floating Dock",
-    "description": "Schwebendes Glas-Panel über die gesamte Bildschirmkante",
-    "config": {
-      "themeName": "Cinnamon-Studio-ObsidianDock",
-      "accentColor": "#ff4d6d",
-      "panelBg": "#101218",
-      "panelOpacity": 0.78,
-      "panelFloating": true,
-      "panelFullLength": true,
-      "panelMargin": 8,
-      "panelRadius": 16,
-      "panelBorderOpacity": 0.14,
-      "menuBg": "#14161f",
-      "menuOpacity": 0.92,
-      "menuRadius": 16
+      "themeName": "Plasma-Studio-Breeze-Dark",
+      "baseVariant": "dark",
+      "accentColor": "#3daee9"
     }
   },
   {
     "id": "nordic-frost",
     "label": "Nordic Frost",
-    "description": "Kühle Polar-Blautöne mit dezentem Eisblau-Akzent",
+    "description": "Dunkle Basis mit Nord-Cyan",
     "config": {
-      "themeName": "Cinnamon-Studio-Nordic",
-      "accentColor": "#88c0d0",
-      "panelBg": "#242933",
-      "panelOpacity": 0.88,
-      "panelFloating": true,
-      "panelBorderColor": "#88c0d0",
-      "panelBorderOpacity": 0.22,
-      "menuBg": "#2e3440",
-      "menuOpacity": 0.95
+      "themeName": "Plasma-Studio-Nordic",
+      "baseVariant": "dark",
+      "accentColor": "#88c0d0"
     }
   },
   {
-    "id": "cyber-neon-cyan",
-    "label": "Cyber Neon Cyan",
-    "description": "Tiefschwarzes HUD mit leuchtendem Cyan-Glow für aktive Apps",
+    "id": "emerald-focus",
+    "label": "Emerald Focus",
+    "description": "Dunkle Basis mit kräftigem Grün",
     "config": {
-      "themeName": "Cinnamon-Studio-CyberCyan",
-      "accentColor": "#00e5ff",
-      "panelBg": "#0b0e17",
-      "panelOpacity": 0.86,
-      "panelFloating": true,
-      "panelMargin": 7,
-      "panelRadius": 14,
-      "panelBorderColor": "#00e5ff",
-      "panelBorderOpacity": 0.32,
-      "menuBg": "#0e1320",
-      "menuRadius": 14,
-      "activeIndicator": "glow"
+      "themeName": "Plasma-Studio-Emerald",
+      "baseVariant": "dark",
+      "accentColor": "#35c470"
     }
   },
   {
-    "id": "emerald-matte",
-    "label": "Emerald Mint Pro",
-    "description": "Klassisches Linux-Mint-Grün neu gedacht mit mattem Anthrazit",
+    "id": "breeze-light",
+    "label": "Breeze Hell",
+    "description": "Helle Basis mit blauem Akzent",
     "config": {
-      "themeName": "Cinnamon-Studio-Emerald",
-      "accentColor": "#35c470",
-      "panelBg": "#181c1a",
-      "panelOpacity": 0.92,
-      "panelRadius": 8,
-      "panelBorderColor": "#35c470",
-      "panelBorderOpacity": 0.18,
-      "menuBg": "#1d2220",
-      "menuOpacity": 0.96,
-      "menuRadius": 10,
-      "activeIndicator": "underline"
-    }
-  },
-  {
-    "id": "sunset-amber",
-    "label": "Sunset Amber",
-    "description": "Warmes Dunkelgrau mit goldenem Bernstein-Akzent für Abend-Sessions",
-    "config": {
-      "themeName": "Cinnamon-Studio-Amber",
-      "accentColor": "#f59e0b",
-      "panelBg": "#1b1714",
-      "panelOpacity": 0.86,
-      "panelFloating": true,
-      "panelRadius": 14,
-      "panelBorderColor": "#f59e0b",
-      "panelBorderOpacity": 0.24,
-      "menuBg": "#221d19",
-      "menuOpacity": 0.95,
-      "menuRadius": 14
+      "themeName": "Plasma-Studio-Breeze-Light",
+      "baseVariant": "light",
+      "accentColor": "#3daee9"
     }
   }
 ]
