@@ -126,12 +126,8 @@ fn scheme_value(content: &str, group: &str, key: &str) -> Option<String> {
 }
 
 fn build_scheme(cfg: &StudioConfig) -> Result<String> {
-    let scheme = fs::read_to_string(cfg.base_scheme()).with_context(|| {
-        format!(
-            "Basis-Farbplan {} fehlt.",
-            cfg.base_scheme().display()
-        )
-    })?;
+    let scheme = fs::read_to_string(cfg.base_scheme())
+        .with_context(|| format!("Basis-Farbplan {} fehlt.", cfg.base_scheme().display()))?;
     let (r, g, b) = rgb(&cfg.accent_color).expect("normalisierte Akzentfarbe");
     let base = format!("{}, {}, {}", BASE_ACCENT[0], BASE_ACCENT[1], BASE_ACCENT[2]);
     let base_compact = format!("{},{},{}", BASE_ACCENT[0], BASE_ACCENT[1], BASE_ACCENT[2]);
@@ -216,8 +212,8 @@ pub fn list(paths: &Paths) -> Vec<StudioConfig> {
                         .then(|| format!("#{:02x}{:02x}{:02x}", parts[0], parts[1], parts[2]))
                 })
                 .unwrap_or_else(|| StudioConfig::default().accent_color);
-            let background = scheme_value(&content, "Colors:Window", "BackgroundNormal")
-                .unwrap_or_default();
+            let background =
+                scheme_value(&content, "Colors:Window", "BackgroundNormal").unwrap_or_default();
             let channels: Vec<f64> = background
                 .split(',')
                 .filter_map(|part| part.trim().parse().ok())
@@ -241,12 +237,7 @@ pub fn delete(paths: &Paths, name: &str) -> Result<()> {
     let target = paths.themes().join(format!("{name}.colors"));
     ensure!(target.is_file(), "Theme wurde nicht gefunden.");
     fs::remove_file(&target)?;
-    let _ = fs::remove_file(
-        paths
-            .config
-            .join("studio")
-            .join(format!("{name}.json")),
-    );
+    let _ = fs::remove_file(paths.config.join("studio").join(format!("{name}.json")));
     Ok(())
 }
 

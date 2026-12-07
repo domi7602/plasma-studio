@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [master, plasma-port]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Arch-Linux-Abhängigkeiten installieren
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm --needed base-devel pkgconf rust gtk4 webkitgtk-6.0 plasma-workspace kconfig qt6-tools kservice fontconfig nodejs npm
+
+      - name: Formatierung prüfen
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Rust-Tests
+        run: cargo test --locked
+
+      - name: JavaScript-Tests
+        run: npm test

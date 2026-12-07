@@ -134,8 +134,7 @@ impl Plasma {
             .map(str::to_owned)
             .or_else(|| read_value("kdeglobals", "General", "ColorScheme"))
             .unwrap_or_else(|| "BreezeDark".into());
-        run("plasma-apply-colorscheme", &[scheme.as_str()])
-            .context("Farbplan anwenden")?;
+        run("plasma-apply-colorscheme", &[scheme.as_str()]).context("Farbplan anwenden")?;
         Ok(())
     }
 
@@ -339,9 +338,13 @@ fn button_layout() -> String {
 }
 
 fn set_button_layout(layout: &str) -> Result<()> {
-    let (left, right) = layout.split_once(':').context("Format links:rechts erwartet.")?;
+    let (left, right) = layout
+        .split_once(':')
+        .context("Format links:rechts erwartet.")?;
     ensure!(
-        left.bytes().chain(right.bytes()).all(|c| c.is_ascii_uppercase()),
+        left.bytes()
+            .chain(right.bytes())
+            .all(|c| c.is_ascii_uppercase()),
         "Ungültige Fensterknopf-Belegung."
     );
     write_value("kwinrc", "org.kde.kdecoration2", "ButtonsOnLeft", left)?;
@@ -379,7 +382,12 @@ fn wallpaper_from_content(content: &str) -> String {
     groups
         .into_iter()
         .filter(|(group, _)| group.contains("[Wallpaper][org.kde.image][General"))
-        .find_map(|(_, values)| values.get("Image").filter(|image| !image.is_empty()).cloned())
+        .find_map(|(_, values)| {
+            values
+                .get("Image")
+                .filter(|image| !image.is_empty())
+                .cloned()
+        })
         .unwrap_or_default()
 }
 
@@ -564,7 +572,10 @@ mod tests {
     fn fonts_round_trip_through_ui_format() {
         let decoded = decode_font(FONT_DEFAULT, FONT_DEFAULT);
         assert_eq!(decoded, "Noto Sans 10");
-        assert_eq!(split_font("Noto Sans 12"), ("Noto Sans".into(), "12".into()));
+        assert_eq!(
+            split_font("Noto Sans 12"),
+            ("Noto Sans".into(), "12".into())
+        );
         assert_eq!(split_font("Hack"), ("Hack".into(), "10".into()));
     }
 

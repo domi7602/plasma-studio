@@ -51,10 +51,7 @@ pub fn scan(paths: &Paths) -> Catalogs {
     let global_themes = scan_dirs(
         &[
             (PathBuf::from("/usr/share/plasma/look-and-feel"), false),
-            (
-                paths.home.join(".local/share/plasma/look-and-feel"),
-                true,
-            ),
+            (paths.home.join(".local/share/plasma/look-and-feel"), true),
         ],
         |dir| dir.join("metadata.json").is_file() || dir.join("metadata.desktop").is_file(),
         |dir| metadata_name(dir).unwrap_or_default(),
@@ -204,12 +201,12 @@ fn entry(path: PathBuf, is_user: bool) -> ThemeEntry {
         .into_owned();
     let scheme = fs::read_to_string(&path).ok();
     let is_studio = scheme.as_deref().is_some_and(|text| {
-        text.lines().any(|line| line.trim() == "X-Plasma-Studio=true")
+        text.lines()
+            .any(|line| line.trim() == "X-Plasma-Studio=true")
     });
-    let is_dark = scheme.as_deref().map_or_else(
-        || name.to_lowercase().contains("dark"),
-        |text| background_is_dark(text),
-    );
+    let is_dark = scheme
+        .as_deref()
+        .map_or_else(|| name.to_lowercase().contains("dark"), background_is_dark);
     let accent = accent(&path, &name, scheme.as_deref());
     ThemeEntry {
         name,
@@ -319,7 +316,8 @@ fn rgb_hex(value: &str) -> Option<String> {
         .split(',')
         .map(|channel| channel.trim().parse::<u8>().ok())
         .collect::<Option<Vec<_>>>()?;
-    (channels.len() == 3).then(|| format!("#{:02x}{:02x}{:02x}", channels[0], channels[1], channels[2]))
+    (channels.len() == 3)
+        .then(|| format!("#{:02x}{:02x}{:02x}", channels[0], channels[1], channels[2]))
 }
 
 fn system_fonts() -> Vec<String> {
